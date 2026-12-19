@@ -10,6 +10,7 @@ new card is mostly layout and entity names.
 | `custom:climate-zones-card` | Several zones in one card, one row each: name and status, room temperature, target −/+ |
 | `custom:presence-card` | Who's home and which rooms are occupied, with how long |
 | `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
+| `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
 corner, and `hide:` with a list of its sections, so the same card can be
@@ -125,6 +126,34 @@ The Shelly script decides when the pump runs; the card explains it from the
 same readings: Recirculating, Ready (return above the start point), Holding
 (Navien flow shows a tap open) or Starting. `idle_draw_gpm` and `run_draw_gpm`
 mirror the script's draw thresholds and only affect the status text.
+
+## House controls card
+
+One row per thing: an icon colored by state, the name, a short status line with
+how long it's been that way, and a control on the right. Row types:
+
+- **switch** (default): any on/off entity. `reading` adds a value while it's on,
+  e.g. a statistics sensor averaging the plug's power.
+- **cover** (picked automatically for `cover.*`): Open / Close, and Stop while
+  moving if the cover supports it. `confirm` (default true) wants a second tap,
+  shown as "Open?", within 4 seconds.
+- **hot-water**: the hot water card as one row (state and return temperature,
+  on/off). Takes any hot-water-card key.
+
+```yaml
+type: custom:house-controls-card
+title: House
+title_icon: mdi:home
+rows:
+  - type: hot-water
+  - name: Espresso
+    entity: switch.espresso_lever
+    icon: mdi:coffee
+    reading: sensor.espresso_power_15_min
+    reading_label: avg
+  - name: Garage door
+    entity: cover.garage_door
+```
 
 ## Presence card
 

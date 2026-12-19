@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
+import { shortDuration } from "../../lib/format";
 import { boxRow } from "../../lib/components";
 import { titleCase } from "../../lib/format";
 import type { CardConfig, StateReader } from "../../lib/hass";
@@ -43,11 +44,7 @@ export interface PresenceBox {
 /** How long it's been in this state, short enough for a small box: 12m, 3h, 2d. */
 const durationText = (r: StateReader, entity: string): string => {
   const changed = r.get(entity)?.last_changed;
-  if (!changed) return "";
-  const minutes = r.minutesSince(changed);
-  if (minutes < 60) return `${Math.max(1, Math.round(minutes))}m`;
-  if (minutes < 24 * 60) return `${Math.round(minutes / 60)}h`;
-  return `${Math.round(minutes / (24 * 60))}d`;
+  return changed ? shortDuration(r.minutesSince(changed)) : "";
 };
 
 /**

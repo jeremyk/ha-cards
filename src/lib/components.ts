@@ -170,3 +170,47 @@ export function tappable(text: string, onTap: Tap, cls = ""): TemplateResult {
 export function stat(level: Level, text: string, onTap: Tap): TemplateResult {
   return html`<span class="stat"><span class="dot ${level}"></span>${tappable(text, onTap)}</span>`;
 }
+
+/**
+ * One row of a list card: round icon badge in the row's tone, name and a short
+ * status line, then whatever goes on the right (a reading, a switch, a button).
+ */
+export function listRow(opts: {
+  icon: string;
+  tone: Tone;
+  name: string;
+  detail?: string;
+  onTap?: Tap;
+  trailing?: unknown;
+}): TemplateResult {
+  return html`
+    <div class="list-row" style="--tone: var(--tone-${opts.tone})">
+      <div class="list-badge tap" @click=${opts.onTap}><ha-icon .icon=${opts.icon}></ha-icon></div>
+      <div class="list-text" @click=${opts.onTap}>
+        <div class="list-name">${opts.name}</div>
+        ${opts.detail ? html`<div class="list-detail">${opts.detail}</div>` : nothing}
+      </div>
+      ${opts.trailing ?? nothing}
+    </div>
+  `;
+}
+
+/** A bare on/off switch for the end of a row. */
+export function rowSwitch(opts: { checked: boolean; label: string; onTap: Tap }): TemplateResult {
+  return html`
+    <button
+      class="row-switch"
+      role="switch"
+      aria-label=${opts.label}
+      aria-checked=${opts.checked ? "true" : "false"}
+      @click=${opts.onTap}
+    >
+      <span class="switch ${opts.checked ? "on" : ""}"></span>
+    </button>
+  `;
+}
+
+/** A small rounded text button for the end of a row; `armed` marks a tap waiting to be confirmed. */
+export function pillButton(opts: { label: string; onTap: Tap; armed?: boolean }): TemplateResult {
+  return html`<button class="pill ${opts.armed ? "armed" : ""}" @click=${opts.onTap}>${opts.label}</button>`;
+}

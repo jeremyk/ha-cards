@@ -161,6 +161,82 @@ export const componentStyles = css`
     transform: translateX(14px);
   }
 
+  /* List rows (listRow, rowSwitch, pillButton) */
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .list-row + .list-row {
+    border-top: 1px solid var(--faint-line);
+  }
+  .list-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 18%, transparent);
+    --mdc-icon-size: 20px;
+  }
+  .list-text {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .list-name {
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .list-detail {
+    font-size: 12.5px;
+    color: var(--secondary-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-switch {
+    all: unset;
+    display: flex;
+    align-items: center;
+    flex: none;
+    cursor: pointer;
+    padding: 8px 0 8px 8px;
+  }
+  .row-switch:focus-visible .switch {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+  .pill {
+    all: unset;
+    box-sizing: border-box;
+    flex: none;
+    cursor: pointer;
+    min-width: 64px;
+    text-align: center;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--divider-color);
+  }
+  .pill:hover {
+    background: var(--subtle-bg);
+  }
+  .pill:focus-visible {
+    outline: 2px solid var(--primary-color);
+  }
+  .pill.armed {
+    border-color: var(--tone-warning);
+    background: color-mix(in srgb, var(--tone-warning) 20%, transparent);
+  }
+
   /* Row of equal metric boxes */
   .box-row {
     display: grid;

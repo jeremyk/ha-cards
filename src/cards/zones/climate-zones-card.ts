@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
-import { stepper } from "../../lib/components";
+import { listRow, stepper } from "../../lib/components";
 import { degrees, setting } from "../../lib/format";
 import type { CardConfig, StateReader } from "../../lib/hass";
 import { PendingValues } from "../../lib/pending-values";
@@ -48,46 +48,6 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
         font-size: 13px;
         color: var(--secondary-text-color);
         margin-bottom: 4px;
-      }
-      .zone {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 0;
-      }
-      .zone + .zone {
-        border-top: 1px solid var(--faint-line);
-      }
-      .dot-badge {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        flex: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--tone);
-        background: color-mix(in srgb, var(--tone) 18%, transparent);
-        --mdc-icon-size: 20px;
-      }
-      .zone-text {
-        flex: 1;
-        min-width: 0;
-        cursor: pointer;
-      }
-      .zone-name {
-        font-size: 15px;
-        font-weight: 500;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .zone-status {
-        font-size: 12.5px;
-        color: var(--secondary-text-color);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
       .zone-temp {
         font-size: 20px;
@@ -168,13 +128,14 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
     const pending = this.pending.get(z.climate);
     const shown = pending ?? v.target;
     const limits = v.limits;
-    return html`
-      <div class="zone" style="--tone: var(--tone-${v.tone})">
-        <div class="dot-badge tap" @click=${open}><ha-icon .icon=${z.icon ?? "mdi:thermostat"}></ha-icon></div>
-        <div class="zone-text" @click=${open}>
-          <div class="zone-name">${z.name}</div>
-          <div class="zone-status">${v.headline}${v.demandPct !== null ? ` · ${v.demandPct}%` : v.detail ? ` · ${v.detail}` : nothing}</div>
-        </div>
+    const status = `${v.headline}${v.demandPct !== null ? ` · ${v.demandPct}%` : v.detail ? ` · ${v.detail}` : ""}`;
+    return listRow({
+      icon: z.icon ?? "mdi:thermostat",
+      tone: v.tone,
+      name: z.name,
+      detail: status,
+      onTap: open,
+      trailing: html`
         <div class="zone-temp" @click=${() => this.moreInfo(z.room ?? z.climate)}>${v.room}</div>
         <div class="zone-control">
           ${limits && shown !== null
@@ -186,8 +147,8 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
               })
             : nothing}
         </div>
-      </div>
-    `;
+      `,
+    });
   }
 }
 
