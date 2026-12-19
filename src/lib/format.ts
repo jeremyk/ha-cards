@@ -14,3 +14,10 @@ export const degrees = (v: number | null): string =>
 
 export const clockTime = (date: Date): string =>
   date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** A duration in minutes, short: 12m, 3h, 2d. */
+export const shortDuration = (minutes: number): string => {
+  if (minutes < 60) return `${Math.max(1, Math.round(minutes))}m`;
+  if (minutes < 24 * 60) return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / (24 * 60))}d`;
+};
