@@ -82,6 +82,8 @@ export interface BoxData {
   compact?: boolean;
   /** Stay at full opacity when the row is paused. */
   keep?: boolean;
+  /** Highlight color when active (default: warning yellow). */
+  tone?: Tone;
   onTap?: Tap;
 }
 
@@ -94,6 +96,7 @@ export function boxRow(boxes: BoxData[], opts: { paused?: boolean; minColumns?: 
         (b) => html`
           <div
             class="box ${b.active ? "active" : ""} ${b.compact ? "compact" : ""} ${b.keep ? "keep" : ""}"
+            style=${b.tone ? `--box-tone: var(--tone-${b.tone})` : ""}
             @click=${b.onTap}
           >
             ${b.label ? html`<span class="label">${b.label}</span>` : nothing}
@@ -135,6 +138,25 @@ export function textLines(lines: Array<{ label: string; text: string; onTap: Tap
       </div>
     `,
   )}`;
+}
+
+/** A row of pill buttons with one selected, e.g. a mode or fan speed. */
+export function segmented(opts: {
+  label?: string;
+  options: Array<{ label: string; active: boolean; onTap: Tap }>;
+}): TemplateResult {
+  return html`
+    <div class="segmented">
+      ${opts.label ? html`<span class="row-label">${opts.label}</span>` : nothing}
+      <div class="segments" style="--segments: ${opts.options.length}">
+        ${opts.options.map(
+          (o) => html`<button class="segment ${o.active ? "on" : ""}" aria-pressed=${o.active ? "true" : "false"} @click=${o.onTap}>
+            ${o.label}
+          </button>`,
+        )}
+      </div>
+    </div>
+  `;
 }
 
 /** Text that opens something when tapped. */

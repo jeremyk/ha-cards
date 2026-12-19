@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
-import { boxRow, header, stepper, textLines, toggleButton } from "../../lib/components";
+import { boxRow, header, segmented, stepper, textLines, toggleButton } from "../../lib/components";
 import { toggleService } from "../../lib/extras";
 import { setting } from "../../lib/format";
 import { PendingValues } from "../../lib/pending-values";
@@ -10,7 +10,8 @@ import { stepTarget, zoneView } from "./model";
 
 /**
  * One climate zone (radiant thermostat, mini split, …): room temperature, target stepper,
- * status, plus optional boxes, toggles and lines. Sections for `hide`: toggles, boxes, lines.
+ * status, optional mode and fan buttons, boxes, toggles and lines.
+ * Sections for `hide`: modes, fans, toggles, boxes, lines.
  */
 export class ClimateZoneCard extends BaseCard<ZoneConfig> {
   static override styles = [baseStyles, componentStyles];
@@ -66,18 +67,42 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
       : undefined;
 
     const { toggles, boxes, lines } = v.extras;
+    // The Fan row already shows the speed
+    const fanRow = v.fans.length > 0 && this.shows("fans");
+    const detail = fanRow && v.detail.startsWith("fan ") ? "" : v.detail;
     return html`
       <ha-card>
+        ${this.titleRow()}
         ${header({
           icon: c.icon!,
           tone: v.tone,
           title: v.room,
           aside: limits || v.target === null ? undefined : `target ${v.targetText}`,
           headline: v.headline,
-          detail: v.detail,
+          detail,
           chip: control,
           onTap: open(c.climate),
         })}
+        ${v.modes.length && this.shows("modes")
+          ? segmented({
+              label: "Mode",
+              options: v.modes.map((m) => ({
+                label: m.label,
+                active: m.active,
+                onTap: () => this.callService("climate", "set_hvac_mode", { entity_id: c.climate, hvac_mode: m.value }),
+              })),
+            })
+          : nothing}
+        ${fanRow
+          ? segmented({
+              label: "Fan",
+              options: v.fans.map((f) => ({
+                label: f.label,
+                active: f.active,
+                onTap: () => this.callService("climate", "set_fan_mode", { entity_id: c.climate, fan_mode: f.value }),
+              })),
+            })
+          : nothing}
         ${toggles.length && this.shows("toggles")
           ? html`<div class="button-grid">
               ${toggles.map((t, i, all) =>

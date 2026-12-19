@@ -155,6 +155,7 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
     const outdoor = this.shows("outdoor") ? outdoorTemp(r, c.outdoor) : null;
     return html`
       <ha-card>
+        ${this.titleRow()}
         ${outdoor ? html`<div class="outdoor tap" @click=${() => this.moreInfo(c.outdoor)}>Outside ${outdoor}</div>` : nothing}
         ${c.zones.map((z) => this.row(z, zoneView(r, z)))}
       </ha-card>

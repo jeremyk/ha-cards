@@ -180,10 +180,10 @@ describe("cards", () => {
 
   it("hot-water-card hides the sections listed in hide", async () => {
     const full = await mount("hot-water-card", {}, statesOf(HOT_WATER));
-    for (const s of ["104°", "Ready", "Hot water", "Schedule", "Return", "Flow", "Start below"]) expect(full.text()).toContain(s);
+    for (const s of ["104°", "Ready", "Recirculation", "Schedule", "Return", "Flow", "Start below"]) expect(full.text()).toContain(s);
     document.body.innerHTML = "";
     const slim = await mount("hot-water-card", { hide: ["schedule", "readings", "setpoints"] }, statesOf(HOT_WATER));
-    expect(slim.text()).toContain("Hot water");
+    expect(slim.text()).toContain("Recirculation");
     for (const s of ["Schedule", "Flow", "Start below"]) expect(slim.text()).not.toContain(s);
     expect(slim.root.querySelector(".toggle.wide")).not.toBeNull();
   });
