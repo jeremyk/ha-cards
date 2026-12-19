@@ -82,6 +82,8 @@ export interface BoxData {
   compact?: boolean;
   /** Stay at full opacity when the row is paused. */
   keep?: boolean;
+  /** Highlight color when active (default: warning yellow). */
+  tone?: Tone;
   onTap?: Tap;
 }
 
@@ -94,6 +96,7 @@ export function boxRow(boxes: BoxData[], opts: { paused?: boolean; minColumns?: 
         (b) => html`
           <div
             class="box ${b.active ? "active" : ""} ${b.compact ? "compact" : ""} ${b.keep ? "keep" : ""}"
+            style=${b.tone ? `--box-tone: var(--tone-${b.tone})` : ""}
             @click=${b.onTap}
           >
             ${b.label ? html`<span class="label">${b.label}</span>` : nothing}

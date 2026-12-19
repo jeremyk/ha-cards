@@ -38,7 +38,7 @@ export class HotWaterCard extends BaseCard<HotWaterConfig> {
     const switches: TemplateResult[] = [];
     const both = this.shows("toggle") && this.shows("schedule");
     if (this.shows("toggle")) {
-      switches.push(toggleButton({ title: "Hot water", subtitle: "Recirculation", checked: v.enabled, wide: !both, onTap: toggle(c.enable) }));
+      switches.push(toggleButton({ title: "Recirculation", subtitle: "Hot water ready at the taps", checked: v.enabled, wide: !both, onTap: toggle(c.enable) }));
     }
     if (this.shows("schedule")) {
       switches.push(toggleButton({ title: "Schedule", subtitle: c.schedule_text, checked: v.scheduleOn, wide: !both, onTap: toggle(c.schedule) }));
@@ -46,6 +46,7 @@ export class HotWaterCard extends BaseCard<HotWaterConfig> {
 
     return html`
       <ha-card>
+        ${this.titleRow()}
         ${header({
           icon: v.state === "recirculating" ? "mdi:water-sync" : "mdi:water-boiler",
           tone: v.tone,

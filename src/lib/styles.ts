@@ -17,6 +17,17 @@ export const baseStyles = css`
   ha-card {
     padding: 16px;
   }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: -2px 0 10px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--secondary-text-color);
+    --mdc-icon-size: 16px;
+  }
   .muted {
     color: var(--secondary-text-color);
   }
@@ -181,7 +192,15 @@ export const componentStyles = css`
     white-space: nowrap;
   }
   .box.active {
-    background: color-mix(in srgb, var(--tone-warning) 22%, transparent);
+    background: color-mix(in srgb, var(--box-tone, var(--tone-warning)) 22%, transparent);
+  }
+  .group-label {
+    font-size: 11px;
+    color: var(--secondary-text-color);
+    margin: 10px 0 -6px 2px;
+  }
+  .group-label:first-of-type {
+    margin-top: 0;
   }
   .box-row.paused .box:not(.keep) {
     opacity: 0.45;

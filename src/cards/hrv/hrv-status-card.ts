@@ -59,6 +59,7 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
 
     return html`
       <ha-card>
+        ${this.titleRow()}
         ${header({
           icon: LEVEL_ICONS[v.running] ?? "mdi:fan-alert",
           tone: v.tone,

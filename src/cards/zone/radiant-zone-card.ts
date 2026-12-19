@@ -72,6 +72,7 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
     const detail = fanRow && v.detail.startsWith("fan ") ? "" : v.detail;
     return html`
       <ha-card>
+        ${this.titleRow()}
         ${header({
           icon: c.icon!,
           tone: v.tone,

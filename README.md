@@ -8,9 +8,11 @@ new card is mostly layout and entity names.
 | `custom:hrv-status-card` | Zehnder HRV fan level and status, boost/away/auto-boost controls, auto-boost triggers, unit health and heat recovery |
 | `custom:climate-zone-card` | One climate zone (radiant thermostat or mini split): room temperature, target stepper, status, plus optional boxes, toggles and text lines. `radiant-zone-card` is the same card under its original name |
 | `custom:climate-zones-card` | Several zones in one card, one row each: name and status, room temperature, target −/+ |
+| `custom:presence-card` | Who's home and which rooms are occupied, with how long |
 | `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
 
-Every card takes `hide:` with a list of its sections, so the same card can be
+Every card takes an optional small `title:` (with `title_icon:`) in its top-left
+corner, and `hide:` with a list of its sections, so the same card can be
 full on one dashboard and slim on another:
 
 | Card | Sections |
@@ -19,6 +21,7 @@ full on one dashboard and slim on another:
 | climate-zone-card | `modes`, `fans`, `toggles`, `boxes`, `lines` |
 | climate-zones-card | `outdoor` |
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
+| presence-card | `people`, `rooms` |
 
 ## Install
 

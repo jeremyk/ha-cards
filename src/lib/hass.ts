@@ -18,6 +18,9 @@ export interface CardConfig {
   type: string;
   /** Sections to leave out, e.g. `hide: [triggers, unit]`. Each card lists its sections. */
   hide?: string[];
+  /** Small title in the card's top-left corner, with an optional icon. */
+  title?: string;
+  title_icon?: string;
 }
 
 const UNAVAILABLE = new Set(["unknown", "unavailable", ""]);
