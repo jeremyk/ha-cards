@@ -6,6 +6,7 @@ new card is mostly layout and entity names.
 | Card | What it shows |
 |---|---|
 | `custom:hrv-status-card` | Zehnder HRV fan level and status, boost/away/auto-boost controls, auto-boost triggers, unit health and heat recovery |
+| `custom:radiant-zone-card` | A heating zone: room temperature, target stepper, heating status, plus optional boxes, toggles and text lines |
 
 ## Install
 
@@ -33,6 +34,9 @@ people: [person.jeremy, person.grace]
 co2: sensor.living_room_co2
 ```
 
+`compact: true` shows just the status line and Boost / End boost, for a phone
+home screen.
+
 The card expects the Home Assistant side to do the thinking: boost logic lives
 in automations, thresholds in number helpers, and derived values (heat
 recovery, boost type) in template/statistics sensors. The card reads and
@@ -40,6 +44,32 @@ displays them.
 
 Tapping any value opens its entity; tapping a trigger box opens the helper
 that sets its threshold.
+
+## Radiant zone card
+
+Only `climate` is required. `room`, `demand` and `heating` (a binary sensor that's
+on while heat actually flows, e.g. a pump) refine the header; `boxes`, `toggles`
+and `lines` add any other entities:
+
+```yaml
+type: custom:radiant-zone-card
+climate: climate.master_bedroom_thermostat
+room: sensor.master_bedroom_room_average
+demand: sensor.master_bedroom_thermostat_pi_heating_demand
+toggles:
+  - entity: input_boolean.master_bedroom_floor_warm
+    name: Floor warm
+    subtitle: 9:30–11 pm, 6–7:30 am
+boxes:
+  - entity: input_number.master_bedroom_floor_warm_max
+    label: Warm max
+lines:
+  - entity: input_text.some_status
+    label: Plan
+```
+
+Quick −/+ presses on the target are collected and sent as one change. Tapping the
+temperature opens the thermostat; tapping any box or line opens its entity.
 
 ## Development
 
