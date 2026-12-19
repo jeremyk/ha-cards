@@ -30,7 +30,26 @@ export interface ZoneView {
   /** Target limits for the stepper; null when the target can't be adjusted. */
   limits: Limits | null;
   extras: ExtrasView;
+  /** Mode and fan buttons, when configured. */
+  modes: Choice[];
+  fans: Choice[];
 }
+
+export interface Choice {
+  value: string;
+  label: string;
+  active: boolean;
+}
+
+const MODE_LABELS: Record<string, string> = {
+  off: "Off",
+  heat: "Heat",
+  cool: "Cool",
+  heat_cool: "Auto",
+  auto: "Auto",
+  dry: "Dry",
+  fan_only: "Fan",
+};
 
 const ACTIONS: Record<string, [ZoneMode, string, Tone]> = {
   heating: ["heating", "Heating", "warning"],
@@ -54,6 +73,25 @@ const MODES: Record<string, [string, Tone]> = {
 
 /** "lowMedium" → "low-medium", "auto" → "auto". */
 const fanText = (fan: string) => fan.replace(/([a-z])([A-Z])/g, "$1-$2").replace(/_/g, " ").toLowerCase();
+
+/** Short button labels, so six speeds fit across a phone. */
+const FAN_SHORT: Record<string, string> = { medium: "Med", "low-medium": "Low-med", "medium-high": "Med-high" };
+const fanLabel = (fan: string) => {
+  const text = fanText(fan);
+  return FAN_SHORT[text] ?? titleCase(text);
+};
+
+/** Buttons for the configured values (or all the entity offers), marking the current one. */
+function choices(
+  wanted: string[] | true | undefined,
+  offered: string[] | undefined,
+  current: string | undefined,
+  label: (value: string) => string,
+): Choice[] {
+  if (!wanted) return [];
+  const values = wanted === true ? (offered ?? []) : wanted.filter((v) => !offered || offered.includes(v));
+  return values.map((value) => ({ value, label: label(value), active: value === current }));
+}
 
 export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView {
   const hvac = r.state(c.climate);
@@ -93,6 +131,12 @@ export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView 
       ? { min, max, step }
       : null,
     extras: extrasView(r, c),
+    modes: hvac === undefined
+      ? []
+      : choices(c.hvac_modes, r.attr<string[]>(c.climate, "hvac_modes"), hvac, (m) => MODE_LABELS[m] ?? titleCase(m)),
+    fans: hvac === undefined
+      ? []
+      : choices(c.fan_modes, r.attr<string[]>(c.climate, "fan_modes"), fan, fanLabel),
   };
 }
 

@@ -301,6 +301,42 @@ export const componentStyles = css`
     color: var(--primary-color);
   }
 
+  /* Pill button rows (mode, fan speed) */
+  .segmented {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .segments {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--segments, 4), minmax(0, 1fr));
+    gap: 4px;
+  }
+  .segment {
+    all: unset;
+    cursor: pointer;
+    box-sizing: border-box;
+    padding: 6px 2px;
+    border-radius: 8px;
+    border: 1px solid var(--divider-color);
+    text-align: center;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .segment:hover {
+    background: var(--subtle-bg);
+  }
+  .segment.on {
+    border-color: transparent;
+    color: var(--text-primary-color, #fff);
+    background: var(--primary-color);
+  }
+
   /* Single toggle spanning both columns */
   .button-grid .wide {
     grid-column: 1 / -1;

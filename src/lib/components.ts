@@ -137,6 +137,25 @@ export function textLines(lines: Array<{ label: string; text: string; onTap: Tap
   )}`;
 }
 
+/** A row of pill buttons with one selected, e.g. a mode or fan speed. */
+export function segmented(opts: {
+  label?: string;
+  options: Array<{ label: string; active: boolean; onTap: Tap }>;
+}): TemplateResult {
+  return html`
+    <div class="segmented">
+      ${opts.label ? html`<span class="row-label">${opts.label}</span>` : nothing}
+      <div class="segments" style="--segments: ${opts.options.length}">
+        ${opts.options.map(
+          (o) => html`<button class="segment ${o.active ? "on" : ""}" aria-pressed=${o.active ? "true" : "false"} @click=${o.onTap}>
+            ${o.label}
+          </button>`,
+        )}
+      </div>
+    </div>
+  `;
+}
+
 /** Text that opens something when tapped. */
 export function tappable(text: string, onTap: Tap, cls = ""): TemplateResult {
   return html`<span class="tap ${cls}" @click=${onTap}>${text}</span>`;
