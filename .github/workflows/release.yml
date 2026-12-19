@@ -19,9 +19,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm version --no-git-tag-version "${GITHUB_REF_NAME#v}"
+      - run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
       - run: npm run check
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/ha-cards.js --generate-notes --title "$GITHUB_REF_NAME"
+        # Works whether the tag was pushed from git or the release was drafted on GitHub first.
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/ha-cards.js --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/ha-cards.js --generate-notes --title "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          fi
