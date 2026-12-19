@@ -2,6 +2,8 @@ import type { CardConfig } from "../../lib/hass";
 
 /** Every entity the HRV card reads. Override any key in the dashboard YAML. */
 export interface HrvConfig extends CardConfig {
+  /** Just the status and Boost / End boost, for a phone home screen. */
+  compact: boolean;
   climate: string;
   link: string;
   manual_boost: string;
@@ -52,6 +54,7 @@ export interface HrvConfig extends CardConfig {
 }
 
 export const HRV_DEFAULTS: Omit<HrvConfig, "type"> = {
+  compact: false,
   climate: "climate.zehnder_hrv_ventilation",
   link: "binary_sensor.zehnder_hrv_communication",
   manual_boost: "binary_sensor.hrv_manual_boost",

@@ -1,5 +1,6 @@
 // Entry point: importing a card module registers its element.
 import "./cards/hrv/hrv-status-card";
+import "./cards/zone/radiant-zone-card";
 
 console.info(
   `%c ha-cards %c ${__VERSION__} `,

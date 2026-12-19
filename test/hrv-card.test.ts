@@ -58,6 +58,20 @@ describe("hrv-status-card", () => {
     expect(opened).toHaveBeenCalledWith("input_number.hrv_boost_co2_start");
   });
 
+  it("shows only the status and boost buttons in compact mode", async () => {
+    const { hass } = fakeHass(states());
+    const card = document.createElement("hrv-status-card") as HrvStatusCard;
+    card.setConfig({ type: "custom:hrv-status-card", compact: true });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    const text = card.shadowRoot!.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("Steady");
+    expect(text).toContain("Boost 30 min");
+    expect(text).toContain("End boost");
+    for (const gone of ["Away → Low", "Hum Δ", "Link OK"]) expect(text).not.toContain(gone);
+  });
+
   it("ignores state changes for entities it does not show", async () => {
     const { card, hass } = await mount();
     const render = vi.spyOn(card as unknown as { render: () => unknown }, "render");

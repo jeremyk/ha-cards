@@ -16,11 +16,13 @@ export function header(opts: {
   headline: string;
   detail?: string;
   chip?: TemplateResult;
+  /** Tapping the badge or title (e.g. to open the main entity). */
+  onTap?: Tap;
 }): TemplateResult {
   return html`
     <div class="header" style="--tone: var(--tone-${opts.tone})">
-      <div class="badge"><ha-icon .icon=${opts.icon}></ha-icon></div>
-      <div class="header-text">
+      <div class="badge ${opts.onTap ? "tap" : ""}" @click=${opts.onTap}><ha-icon .icon=${opts.icon}></ha-icon></div>
+      <div class="header-text ${opts.onTap ? "tap" : ""}" @click=${opts.onTap}>
         <div class="title">
           ${opts.title}${opts.aside ? html`<span class="aside">${opts.aside}</span>` : nothing}
         </div>
@@ -55,10 +57,12 @@ export function toggleButton(opts: {
   subtitle?: string;
   checked: boolean;
   onTap: Tap;
+  /** Span both columns of the button grid. */
+  wide?: boolean;
 }): TemplateResult {
   return html`
     <button
-      class="button toggle"
+      class="button toggle ${opts.wide ? "wide" : ""}"
       role="switch"
       aria-checked=${opts.checked ? "true" : "false"}
       @click=${opts.onTap}
@@ -81,10 +85,11 @@ export interface BoxData {
   onTap?: Tap;
 }
 
-/** A row of equal boxes; active ones get a faint highlight. */
-export function boxRow(boxes: BoxData[], opts: { paused?: boolean } = {}): TemplateResult {
+/** A row of equal boxes; active ones get a faint highlight. Fewer than `minColumns` boxes keep their size. */
+export function boxRow(boxes: BoxData[], opts: { paused?: boolean; minColumns?: number } = {}): TemplateResult {
+  const columns = Math.max(boxes.length, opts.minColumns ?? 3);
   return html`
-    <div class="box-row ${opts.paused ? "paused" : ""}" style="--boxes: ${boxes.length}">
+    <div class="box-row ${opts.paused ? "paused" : ""}" style="--boxes: ${columns}">
       ${boxes.map(
         (b) => html`
           <div
@@ -99,6 +104,37 @@ export function boxRow(boxes: BoxData[], opts: { paused?: boolean } = {}): Templ
       )}
     </div>
   `;
+}
+
+/** − value + control, e.g. a target temperature. */
+export function stepper(opts: {
+  value: string;
+  label?: string;
+  onDown: Tap;
+  onUp: Tap;
+  disabled?: boolean;
+  pending?: boolean;
+}): TemplateResult {
+  return html`
+    <div class="stepper ${opts.pending ? "pending" : ""}">
+      <button class="step" aria-label="Lower" ?disabled=${opts.disabled} @click=${opts.onDown}>−</button>
+      <span class="step-value">
+        ${opts.label ? html`<small>${opts.label}</small>` : nothing}${opts.value}
+      </span>
+      <button class="step" aria-label="Raise" ?disabled=${opts.disabled} @click=${opts.onUp}>+</button>
+    </div>
+  `;
+}
+
+/** Label + text rows, each opening its entity. */
+export function textLines(lines: Array<{ label: string; text: string; onTap: Tap }>): TemplateResult {
+  return html`${lines.map(
+    (l) => html`
+      <div class="info-row line tap" @click=${l.onTap}>
+        <span class="row-label">${l.label}</span><span class="line-text">${l.text}</span>
+      </div>
+    `,
+  )}`;
 }
 
 /** Text that opens something when tapped. */
