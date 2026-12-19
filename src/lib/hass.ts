@@ -16,6 +16,8 @@ export interface HomeAssistant {
 
 export interface CardConfig {
   type: string;
+  /** Sections to leave out, e.g. `hide: [triggers, unit]`. Each card lists its sections. */
+  hide?: string[];
 }
 
 const UNAVAILABLE = new Set(["unknown", "unavailable", ""]);
