@@ -26,6 +26,10 @@ export interface ZoneConfig extends CardConfig, ExtrasConfig {
   heating?: string;
   /** Header icon. */
   icon?: string;
+  /** Mode buttons, e.g. [off, heat, cool, fan_only, dry]; `true` = every mode the unit offers. */
+  hvac_modes?: string[] | true;
+  /** Fan speed buttons, e.g. [auto, low, medium, high]; `true` = every speed the unit offers. */
+  fan_modes?: string[] | true;
 }
 
 export const ZONE_DEFAULTS: Omit<ZoneConfig, "type" | "climate"> = {

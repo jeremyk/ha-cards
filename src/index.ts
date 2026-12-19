@@ -3,6 +3,7 @@ import "./cards/hrv/hrv-status-card";
 import "./cards/zone/radiant-zone-card";
 import "./cards/zones/climate-zones-card";
 import "./cards/hot-water/hot-water-card";
+import "./cards/presence/presence-card";
 
 console.info(
   `%c ha-cards %c ${__VERSION__} `,

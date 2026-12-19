@@ -1,4 +1,4 @@
-import { LitElement, type PropertyValues } from "lit";
+import { LitElement, html, nothing, type PropertyValues } from "lit";
 import { type CardConfig, type HomeAssistant, StateReader, entityIdsIn } from "./hass";
 
 /**
@@ -56,6 +56,15 @@ export abstract class BaseCard<C extends CardConfig> extends LitElement {
   /** Whether a named section should render (not listed in the config's `hide`). */
   protected shows(section: string): boolean {
     return !this.config?.hide?.includes(section);
+  }
+
+  /** The optional small title row; cards render it first inside ha-card. */
+  protected titleRow() {
+    const t = this.config?.title;
+    if (!t) return nothing;
+    return html`<div class="card-title">
+      ${this.config?.title_icon ? html`<ha-icon .icon=${this.config.title_icon}></ha-icon>` : nothing}${t}
+    </div>`;
   }
 
   protected reader(): StateReader {
