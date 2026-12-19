@@ -1,0 +1,112 @@
+import { html, nothing, type TemplateResult } from "lit";
+
+// Small template helpers shared by all cards. Styles live in componentStyles.
+
+export type Tone = "success" | "warning" | "info" | "danger" | "neutral";
+export type Level = "ok" | "soon" | "bad";
+
+type Tap = () => void;
+
+/** Round icon badge, title with a small aside, status line, optional chip. */
+export function header(opts: {
+  icon: string;
+  tone: Tone;
+  title: string;
+  aside?: string;
+  headline: string;
+  detail?: string;
+  chip?: TemplateResult;
+}): TemplateResult {
+  return html`
+    <div class="header" style="--tone: var(--tone-${opts.tone})">
+      <div class="badge"><ha-icon .icon=${opts.icon}></ha-icon></div>
+      <div class="header-text">
+        <div class="title">
+          ${opts.title}${opts.aside ? html`<span class="aside">${opts.aside}</span>` : nothing}
+        </div>
+        <div class="status-line">
+          <b>${opts.headline}</b>${opts.detail ? ` · ${opts.detail}` : nothing}
+        </div>
+      </div>
+      ${opts.chip ?? nothing}
+    </div>
+  `;
+}
+
+export function chip(tone: Tone, text: string): TemplateResult {
+  return html`<span class="chip" style="--chip-tone: var(--tone-${tone})">${text}</span>`;
+}
+
+export function actionButton(opts: {
+  icon: string;
+  label: string;
+  onTap: Tap;
+  disabled?: boolean;
+}): TemplateResult {
+  return html`
+    <button class="button" ?disabled=${opts.disabled} @click=${opts.onTap}>
+      <ha-icon .icon=${opts.icon}></ha-icon>${opts.label}
+    </button>
+  `;
+}
+
+export function toggleButton(opts: {
+  title: string;
+  subtitle?: string;
+  checked: boolean;
+  onTap: Tap;
+}): TemplateResult {
+  return html`
+    <button
+      class="button toggle"
+      role="switch"
+      aria-checked=${opts.checked ? "true" : "false"}
+      @click=${opts.onTap}
+    >
+      <span>${opts.title}${opts.subtitle ? html`<br /><small>${opts.subtitle}</small>` : nothing}</span>
+      <span class="switch ${opts.checked ? "on" : ""}"></span>
+    </button>
+  `;
+}
+
+export interface BoxData {
+  label?: string;
+  value: string;
+  hint?: string;
+  active: boolean;
+  /** Smaller single-line box (no label/hint). */
+  compact?: boolean;
+  /** Stay at full opacity when the row is paused. */
+  keep?: boolean;
+  onTap?: Tap;
+}
+
+/** A row of equal boxes; active ones get a faint highlight. */
+export function boxRow(boxes: BoxData[], opts: { paused?: boolean } = {}): TemplateResult {
+  return html`
+    <div class="box-row ${opts.paused ? "paused" : ""}" style="--boxes: ${boxes.length}">
+      ${boxes.map(
+        (b) => html`
+          <div
+            class="box ${b.active ? "active" : ""} ${b.compact ? "compact" : ""} ${b.keep ? "keep" : ""}"
+            @click=${b.onTap}
+          >
+            ${b.label ? html`<span class="label">${b.label}</span>` : nothing}
+            <span class="value">${b.value}</span>
+            ${b.hint ? html`<span class="hint">${b.hint}</span>` : nothing}
+          </div>
+        `,
+      )}
+    </div>
+  `;
+}
+
+/** Text that opens something when tapped. */
+export function tappable(text: string, onTap: Tap, cls = ""): TemplateResult {
+  return html`<span class="tap ${cls}" @click=${onTap}>${text}</span>`;
+}
+
+/** Colored dot followed by tappable text. */
+export function stat(level: Level, text: string, onTap: Tap): TemplateResult {
+  return html`<span class="stat"><span class="dot ${level}"></span>${tappable(text, onTap)}</span>`;
+}

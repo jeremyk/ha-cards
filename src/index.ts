@@ -1,0 +1,8 @@
+// Entry point: importing a card module registers its element.
+import "./cards/hrv/hrv-status-card";
+
+console.info(
+  `%c ha-cards %c ${__VERSION__} `,
+  "color:#fff;background:#03a9f4;padding:2px 4px;border-radius:3px 0 0 3px",
+  "color:#03a9f4;background:#e1f5fe;padding:2px 4px;border-radius:0 3px 3px 0",
+);
