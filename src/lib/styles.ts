@@ -244,5 +244,65 @@ export const componentStyles = css`
   .row-label {
     color: var(--secondary-text-color);
     width: 46px;
+    flex: none;
+  }
+  .info-row.line {
+    flex-wrap: nowrap;
+  }
+  .line-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* − value + stepper */
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: center;
+  }
+  .step {
+    all: unset;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--divider-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .step:hover {
+    background: var(--subtle-bg);
+  }
+  .step[disabled] {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .step-value {
+    min-width: 44px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .step-value small {
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--secondary-text-color);
+  }
+  .stepper.pending .step-value {
+    color: var(--primary-color);
+  }
+
+  /* Single toggle spanning both columns */
+  .button-grid .wide {
+    grid-column: 1 / -1;
   }
 `;

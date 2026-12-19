@@ -85,12 +85,18 @@ export class StateReader {
 
 const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
 
-/** Every entity id mentioned anywhere in a card config (strings and string arrays). */
-export function entityIdsIn(config: object): string[] {
+/** Every entity id mentioned anywhere in a card config, including nested lists and objects. */
+export function entityIdsIn(config: unknown): string[] {
   const ids = new Set<string>();
-  for (const value of Object.values(config)) {
-    const values = Array.isArray(value) ? value : [value];
-    for (const v of values) if (typeof v === "string" && ENTITY_ID.test(v)) ids.add(v);
-  }
+  const visit = (value: unknown): void => {
+    if (typeof value === "string") {
+      if (ENTITY_ID.test(value)) ids.add(value);
+    } else if (Array.isArray(value)) {
+      value.forEach(visit);
+    } else if (value && typeof value === "object") {
+      Object.values(value).forEach(visit);
+    }
+  };
+  visit(config);
   return [...ids];
 }

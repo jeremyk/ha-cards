@@ -37,7 +37,7 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
   }
 
   override getCardSize() {
-    return 6;
+    return this.config?.compact ? 2 : 6;
   }
 
   getGridOptions() {
@@ -59,6 +59,7 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
           headline: v.headline,
           detail: v.detail,
           chip: v.everyoneAway ? chip("info", "Away") : chip("success", "Home"),
+          onTap: open(c.climate),
         })}
         <div class="button-grid">
           ${actionButton({
@@ -75,20 +76,20 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
             disabled: !v.boostActive,
             onTap: () => this.callService("timer", "finish", { entity_id: c.boost_timer }),
           })}
-          ${toggleButton({
+          ${c.compact ? nothing : toggleButton({
             title: "Away → Low",
             subtitle: "Everyone out",
             checked: v.awayEnabled,
             onTap: () => this.callService("automation", "toggle", { entity_id: c.away_automation }),
           })}
-          ${toggleButton({
+          ${c.compact ? nothing : toggleButton({
             title: "Auto boost",
             subtitle: "Air & humidity",
             checked: v.autoEnabled,
             onTap: () => this.callService("automation", "toggle", { entity_id: c.auto_automation }),
           })}
         </div>
-        ${boxRow(
+        ${c.compact ? nothing : boxRow(
           v.triggers.map((t) => ({
             label: t.label,
             value: t.value,
@@ -100,7 +101,7 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
           })),
           { paused: !v.autoEnabled },
         )}
-        ${this.unitBlock(v.unit)}
+        ${c.compact ? nothing : this.unitBlock(v.unit)}
       </ha-card>
     `;
   }
