@@ -84,6 +84,8 @@ export interface BoxData {
   keep?: boolean;
   /** Highlight color when active (default: warning yellow). */
   tone?: Tone;
+  /** The label is the main text (a name), with no value line unless one is given. */
+  named?: boolean;
   onTap?: Tap;
 }
 
@@ -95,12 +97,12 @@ export function boxRow(boxes: BoxData[], opts: { paused?: boolean; minColumns?: 
       ${boxes.map(
         (b) => html`
           <div
-            class="box ${b.active ? "active" : ""} ${b.compact ? "compact" : ""} ${b.keep ? "keep" : ""}"
+            class="box ${b.active ? "active" : ""} ${b.compact ? "compact" : ""} ${b.keep ? "keep" : ""} ${b.named ? "named" : ""}"
             style=${b.tone ? `--box-tone: var(--tone-${b.tone})` : ""}
             @click=${b.onTap}
           >
             ${b.label ? html`<span class="label">${b.label}</span>` : nothing}
-            <span class="value">${b.value}</span>
+            ${b.value ? html`<span class="value">${b.value}</span>` : nothing}
             ${b.hint ? html`<span class="hint">${b.hint}</span>` : nothing}
           </div>
         `,

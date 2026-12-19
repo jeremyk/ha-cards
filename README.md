@@ -126,6 +126,23 @@ same readings: Recirculating, Ready (return above the start point), Holding
 (Navien flow shows a tap open) or Starting. `idle_draw_gpm` and `run_draw_gpm`
 mirror the script's draw thresholds and only affect the status text.
 
+## Presence card
+
+```yaml
+type: custom:presence-card
+people: [person.jeremy, person.grace]
+rooms:
+  - name: Loft
+    entity: binary_sensor.loft_occupancy   # a group helper can combine several sensors
+layout: lines        # or boxes
+columns: auto        # or a number; auto fits columns at least min_column_width wide
+min_column_width: 150
+```
+
+A filled green dot is someone home, a filled blue dot an occupied room; away and
+clear are a hollow grey dot with a greyed name. People show where and how long
+(`Home · 3h`); occupied rooms show how long (`14m`).
+
 ## Development
 
 ```sh
