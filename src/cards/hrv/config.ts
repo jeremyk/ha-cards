@@ -2,7 +2,7 @@ import type { CardConfig } from "../../lib/hass";
 
 /** Every entity the HRV card reads. Override any key in the dashboard YAML. */
 export interface HrvConfig extends CardConfig {
-  /** Just the status and Boost / End boost, for a phone home screen. */
+  /** Shortcut for `hide: [toggles, triggers, unit]`: just the status and Boost / End boost. */
   compact: boolean;
   climate: string;
   link: string;

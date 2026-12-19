@@ -6,7 +6,19 @@ new card is mostly layout and entity names.
 | Card | What it shows |
 |---|---|
 | `custom:hrv-status-card` | Zehnder HRV fan level and status, boost/away/auto-boost controls, auto-boost triggers, unit health and heat recovery |
-| `custom:radiant-zone-card` | A heating zone: room temperature, target stepper, heating status, plus optional boxes, toggles and text lines |
+| `custom:climate-zone-card` | One climate zone (radiant thermostat or mini split): room temperature, target stepper, status, plus optional boxes, toggles and text lines. `radiant-zone-card` is the same card under its original name |
+| `custom:climate-zones-card` | Several zones in one card, one row each: name and status, room temperature, target −/+ |
+| `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
+
+Every card takes `hide:` with a list of its sections, so the same card can be
+full on one dashboard and slim on another:
+
+| Card | Sections |
+|---|---|
+| hrv-status-card | `buttons`, `toggles`, `triggers`, `unit` (`compact: true` = hide toggles, triggers, unit) |
+| climate-zone-card | `toggles`, `boxes`, `lines` |
+| climate-zones-card | `outdoor` |
+| hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 
 ## Install
 
@@ -45,14 +57,14 @@ displays them.
 Tapping any value opens its entity; tapping a trigger box opens the helper
 that sets its threshold.
 
-## Radiant zone card
+## Climate zone card
 
 Only `climate` is required. `room`, `demand` and `heating` (a binary sensor that's
 on while heat actually flows, e.g. a pump) refine the header; `boxes`, `toggles`
 and `lines` add any other entities:
 
 ```yaml
-type: custom:radiant-zone-card
+type: custom:climate-zone-card
 climate: climate.master_bedroom_thermostat
 room: sensor.master_bedroom_room_average
 demand: sensor.master_bedroom_thermostat_pi_heating_demand
@@ -70,6 +82,40 @@ lines:
 
 Quick −/+ presses on the target are collected and sent as one change. Tapping the
 temperature opens the thermostat; tapping any box or line opens its entity.
+
+Mini splits work too: when a unit doesn't report what it's doing, the status
+shows its mode and fan (`Heat · fan medium`).
+
+## Climate zones card
+
+```yaml
+type: custom:climate-zones-card
+outdoor: weather.forecast_home   # sensor or weather entity, optional
+zones:
+  - name: First floor
+    climate: climate.first_floor
+    room: sensor.first_floor_room_average
+    heating: binary_sensor.first_floor_pump_on
+  - name: Garage
+    climate: climate.garage_mini_split
+    icon: mdi:garage
+```
+
+Each zone takes the same `climate`, `room`, `demand`, `heating` and `icon` keys
+as the single-zone card. Off zones show no stepper; tapping a row opens the
+thermostat.
+
+## Hot water card
+
+```yaml
+type: custom:hot-water-card
+hide: [schedule, readings, setpoints]   # e.g. for a phone home screen
+```
+
+The Shelly script decides when the pump runs; the card explains it from the
+same readings: Recirculating, Ready (return above the start point), Holding
+(Navien flow shows a tap open) or Starting. `idle_draw_gpm` and `run_draw_gpm`
+mirror the script's draw thresholds and only affect the status text.
 
 ## Development
 

@@ -53,6 +53,11 @@ export abstract class BaseCard<C extends CardConfig> extends LitElement {
     return this.watched.some((id) => previous.states[id] !== this.hass!.states[id]);
   }
 
+  /** Whether a named section should render (not listed in the config's `hide`). */
+  protected shows(section: string): boolean {
+    return !this.config?.hide?.includes(section);
+  }
+
   protected reader(): StateReader {
     return new StateReader(this.hass?.states ?? {});
   }
