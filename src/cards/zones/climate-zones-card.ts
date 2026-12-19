@@ -153,10 +153,11 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
     const c = this.config!;
     const r = this.reader();
     const outdoor = this.shows("outdoor") ? outdoorTemp(r, c.outdoor) : null;
+    const outdoorText = outdoor ? html`<span class="tap" @click=${() => this.moreInfo(c.outdoor)}>Outside ${outdoor}</span>` : null;
     return html`
       <ha-card>
-        ${this.titleRow()}
-        ${outdoor ? html`<div class="outdoor tap" @click=${() => this.moreInfo(c.outdoor)}>Outside ${outdoor}</div>` : nothing}
+        ${this.titleRow(outdoorText)}
+        ${outdoorText && !c.title ? html`<div class="outdoor">${outdoorText}</div>` : nothing}
         ${c.zones.map((z) => this.row(z, zoneView(r, z)))}
       </ha-card>
     `;

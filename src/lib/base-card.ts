@@ -58,12 +58,13 @@ export abstract class BaseCard<C extends CardConfig> extends LitElement {
     return !this.config?.hide?.includes(section);
   }
 
-  /** The optional small title row; cards render it first inside ha-card. */
-  protected titleRow() {
+  /** The optional small title row, with anything passed in shown on its right. Rendered first inside ha-card. */
+  protected titleRow(aside?: unknown) {
     const t = this.config?.title;
     if (!t) return nothing;
     return html`<div class="card-title">
       ${this.config?.title_icon ? html`<ha-icon .icon=${this.config.title_icon}></ha-icon>` : nothing}${t}
+      ${aside ? html`<span class="card-title-aside">${aside}</span>` : nothing}
     </div>`;
   }
 

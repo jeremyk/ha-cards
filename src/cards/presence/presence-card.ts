@@ -26,7 +26,7 @@ export interface PresenceConfig extends CardConfig {
    * columns as the card's width allows, each at least `min_column_width` wide.
    */
   columns?: number | "auto";
-  /** Narrowest a column may get with `columns: auto`, in px (default 150). */
+  /** Narrowest a column may get with `columns: auto`, in px (default 140). */
   min_column_width?: number;
 }
 
@@ -89,7 +89,7 @@ export class PresenceCard extends BaseCard<PresenceConfig> {
       .lines {
         display: grid;
         grid-template-columns: var(--grid-columns);
-        column-gap: 16px;
+        column-gap: 28px;
         row-gap: 2px;
         margin-bottom: 4px;
       }
@@ -130,14 +130,13 @@ export class PresenceCard extends BaseCard<PresenceConfig> {
         background: transparent;
         box-shadow: inset 0 0 0 1.5px var(--disabled-color, #8a8a8a);
       }
-      .group-label.first {
-        margin-top: 0;
+      .split {
+        border-top: 1px solid var(--faint-line);
+        margin: 6px 0 4px;
       }
-      .lines-layout .group-label {
-        margin: 10px 0 2px 0;
-      }
-      .lines-layout .group-label.first {
-        margin-top: 0;
+      .boxes-layout .split {
+        margin: 12px 0 0;
+        border-top: none;
       }
     `,
   ];
@@ -167,21 +166,20 @@ export class PresenceCard extends BaseCard<PresenceConfig> {
     const showPeople = v.people.length > 0 && this.shows("people");
     const showRooms = v.rooms.length > 0 && this.shows("rooms");
     const both = showPeople && showRooms;
-    const group = (label: string, items: PresenceBox[], kind: "home" | "occupied", first: boolean) => html`
-      ${both ? html`<div class="group-label ${first ? "first" : ""}">${label}</div>` : nothing}
-      ${c.layout === "boxes" ? this.boxes(items, kind === "home" ? "success" : "info") : this.lines(items, kind)}
-    `;
+    const group = (items: PresenceBox[], kind: "home" | "occupied") =>
+      c.layout === "boxes" ? this.boxes(items, kind === "home" ? "success" : "info") : this.lines(items, kind);
     return html`
-      <ha-card class=${c.layout === "boxes" ? "" : "lines-layout"}>
+      <ha-card class=${c.layout === "boxes" ? "boxes-layout" : "lines-layout"}>
         ${this.titleRow()}
-        ${showPeople ? group("People", v.people, "home", true) : nothing}
-        ${showRooms ? group("Rooms", v.rooms, "occupied", !showPeople) : nothing}
+        ${showPeople ? group(v.people, "home") : nothing}
+        ${both ? html`<div class="split"></div>` : nothing}
+        ${showRooms ? group(v.rooms, "occupied") : nothing}
       </ha-card>
     `;
   }
 
   private lines(items: PresenceBox[], kind: "home" | "occupied"): TemplateResult {
-    const { columns = "auto", min_column_width = 150 } = this.config!;
+    const { columns = "auto", min_column_width = 140 } = this.config!;
     const grid = columns === "auto"
       ? `repeat(auto-fill, minmax(min(${min_column_width}px, 100%), 1fr))`
       : `repeat(${columns}, minmax(0, 1fr))`;

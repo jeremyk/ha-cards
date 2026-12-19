@@ -52,7 +52,7 @@ describe("cards", () => {
     document.body.innerHTML = "";
   });
 
-  it("presence-card groups people and rooms", async () => {
+  it("presence-card splits people and rooms with a line, no labels", async () => {
     const { hass } = fakeHass(STATES);
     const card = document.createElement("presence-card") as HTMLElement & { setConfig(c: unknown): void; hass: unknown; updateComplete: Promise<boolean> };
     card.setConfig(config);
@@ -60,7 +60,9 @@ describe("cards", () => {
     document.body.appendChild(card);
     await card.updateComplete;
     const text = card.shadowRoot!.textContent!.replace(/\s+/g, " ");
-    for (const t of ["People", "Jeremy", "Rooms", "Bedroom"]) expect(text).toContain(t);
+    for (const t of ["Jeremy", "Bedroom"]) expect(text).toContain(t);
+    for (const t of ["People", "Rooms"]) expect(text).not.toContain(t);
+    expect(card.shadowRoot!.querySelector(".split")).not.toBeNull();
     expect(text).toMatch(/Bedroom \d+[mhd]/);
     for (const t of ["Occupied", "Clear", "since"]) expect(text).not.toContain(t);
   });
@@ -99,7 +101,7 @@ describe("presence-card layouts", () => {
     const root = await mount({});
     expect(root.querySelectorAll(".line")).toHaveLength(5);
     expect(root.querySelector(".box")).toBeNull();
-    expect((root.querySelector(".lines") as HTMLElement).getAttribute("style")).toContain("auto-fill, minmax(min(150px, 100%), 1fr)");
+    expect((root.querySelector(".lines") as HTMLElement).getAttribute("style")).toContain("auto-fill, minmax(min(140px, 100%), 1fr)");
   });
 
   it("takes a fixed column count or a minimum column width", async () => {

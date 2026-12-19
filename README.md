@@ -136,7 +136,7 @@ rooms:
     entity: binary_sensor.loft_occupancy   # a group helper can combine several sensors
 layout: lines        # or boxes
 columns: auto        # or a number; auto fits columns at least min_column_width wide
-min_column_width: 150
+min_column_width: 140
 ```
 
 A filled green dot is someone home, a filled blue dot an occupied room; away and
