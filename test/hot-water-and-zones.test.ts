@@ -155,7 +155,7 @@ describe("cards", () => {
   it("climate-zones-card lists each zone with a stepper only when it's on", async () => {
     const { root, text } = await mount<ClimateZonesCard>("climate-zones-card", zonesConfig, statesOf(ZONES));
     expect(text()).toContain("Outside 42°");
-    const rows = [...root.querySelectorAll(".zone")].map((z) => z.textContent!.replace(/\s+/g, " ").trim());
+    const rows = [...root.querySelectorAll(".list-row")].map((z) => z.textContent!.replace(/\s+/g, " ").trim());
     expect(rows[0]).toMatch(/Loft Off 68°$/);
     expect(rows[1]).toMatch(/Garage Heat · fan medium 66° − 62.5° \+/);
   });
@@ -163,7 +163,7 @@ describe("cards", () => {
   it("climate-zones-card sends one target per zone after quick presses", async () => {
     vi.useFakeTimers();
     const { card, calls, root } = await mount<ClimateZonesCard>("climate-zones-card", zonesConfig, statesOf(ZONES));
-    const up = () => root.querySelector<HTMLButtonElement>('.zone:nth-of-type(2) [aria-label="Raise"], .zone [aria-label="Raise"]')!;
+    const up = () => [...root.querySelectorAll(".list-row")].find((r) => r.textContent!.includes("Garage"))!.querySelector<HTMLButtonElement>('[aria-label="Raise"]')!;
     up().click();
     await card.updateComplete;
     up().click();
