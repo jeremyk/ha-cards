@@ -204,3 +204,27 @@ describe("cards", () => {
     for (const s of ["Away → Low", "Link OK"]) expect(text()).not.toContain(s);
   });
 });
+
+describe("climate-zones-card title row", () => {
+  beforeAll(async () => {
+    await import("../src/index");
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+  it("puts Outside on the right of the title row when there's a title", async () => {
+    const s = statesOf({
+      "weather.forecast_home": { state: "rainy", attributes: { temperature: 43 } },
+      "climate.x": { state: "off", attributes: { current_temperature: 68 } },
+    });
+    const { hass } = fakeHass(s);
+    const card = document.createElement("climate-zones-card") as ClimateZonesCard;
+    card.setConfig({ type: "custom:climate-zones-card", title: "Heat", outdoor: "weather.forecast_home", zones: [{ name: "X", climate: "climate.x" }] });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    const root = card.shadowRoot!;
+    expect(root.querySelector(".card-title .card-title-aside")!.textContent!.trim()).toBe("Outside 43°");
+    expect(root.querySelector(".outdoor")).toBeNull();
+  });
+});

@@ -28,6 +28,11 @@ export const baseStyles = css`
     color: var(--secondary-text-color);
     --mdc-icon-size: 16px;
   }
+  .card-title-aside {
+    margin-left: auto;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
   .muted {
     color: var(--secondary-text-color);
   }
