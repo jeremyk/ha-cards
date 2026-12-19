@@ -191,6 +191,14 @@ export const componentStyles = css`
     color: var(--secondary-text-color);
     white-space: nowrap;
   }
+  .box.named {
+    min-height: 44px;
+  }
+  .box.named .label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary-text-color);
+  }
   .box.active {
     background: color-mix(in srgb, var(--box-tone, var(--tone-warning)) 22%, transparent);
   }

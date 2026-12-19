@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
 import { boxRow } from "../../lib/components";
-import { clockTime, titleCase } from "../../lib/format";
+import { titleCase } from "../../lib/format";
 import type { CardConfig, StateReader } from "../../lib/hass";
 import { baseStyles, componentStyles } from "../../lib/styles";
 
@@ -24,31 +24,39 @@ export interface PresenceConfig extends CardConfig {
 export interface PresenceBox {
   entity: string;
   name: string;
-  value: string;
-  since: string;
+  /** How long, and a zone name for someone away at a known place. */
+  detail: string;
   active: boolean;
+  /** False when the entity is missing or unavailable. */
+  known: boolean;
 }
 
-const sinceText = (r: StateReader, entity: string): string => {
+/** How long it's been in this state, short enough for a small box: 12m, 3h, 2d. */
+const durationText = (r: StateReader, entity: string): string => {
   const changed = r.get(entity)?.last_changed;
   if (!changed) return "";
   const minutes = r.minutesSince(changed);
-  if (minutes < 60) return `${Math.max(1, Math.round(minutes))} min`;
-  if (minutes < 24 * 60) return `since ${clockTime(new Date(changed))}`;
-  return `${Math.round(minutes / (24 * 60))} d`;
+  if (minutes < 60) return `${Math.max(1, Math.round(minutes))}m`;
+  if (minutes < 24 * 60) return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / (24 * 60))}d`;
 };
 
+/**
+ * Each box is a name; color carries the state (green home, blue occupied).
+ * The small line shows how long, plus a zone name when someone is somewhere else known.
+ */
 export function presenceView(r: StateReader, c: PresenceConfig): { people: PresenceBox[]; rooms: PresenceBox[] } {
   const people = c.people.map((p) => {
     const { entity, name } = typeof p === "string" ? { entity: p, name: undefined } : p;
     const state = r.state(entity);
-    const value = state === undefined ? "–" : state === "home" ? "Home" : state === "not_home" ? "Away" : titleCase(state);
+    const zone = state && state !== "home" && state !== "not_home" ? titleCase(state) : "";
+    const duration = state === undefined ? "" : durationText(r, entity);
     return {
       entity,
       name: name ?? r.attr<string>(entity, "friendly_name") ?? entity.split(".")[1],
-      value,
-      since: state === undefined ? "" : sinceText(r, entity),
+      detail: [zone, duration].filter(Boolean).join(" · "),
       active: state === "home",
+      known: state !== undefined,
     };
   });
   const rooms = c.rooms.map((room) => {
@@ -56,9 +64,9 @@ export function presenceView(r: StateReader, c: PresenceConfig): { people: Prese
     return {
       entity: room.entity,
       name: room.name,
-      value: state === undefined ? "–" : state === "on" ? "Occupied" : "Clear",
-      since: state === "on" ? sinceText(r, room.entity) : "",
+      detail: state === "on" ? durationText(r, room.entity) : "",
       active: state === "on",
+      known: state !== undefined,
     };
   });
   return { people, rooms };
@@ -67,7 +75,7 @@ export function presenceView(r: StateReader, c: PresenceConfig): { people: Prese
 export class PresenceCard extends BaseCard<PresenceConfig> {
   static override styles = [baseStyles, componentStyles];
 
-  // Keeps the "12 min" counters moving.
+  // Keeps the "12m" counters moving.
   protected override tickMs = 60_000;
 
   protected defaultConfig() {
@@ -91,7 +99,15 @@ export class PresenceCard extends BaseCard<PresenceConfig> {
     const v = presenceView(this.reader(), c);
     const boxes = (items: PresenceBox[], tone: "success" | "info") =>
       boxRow(
-        items.map((b) => ({ label: b.name, value: b.value, hint: b.since || undefined, active: b.active, tone, onTap: () => this.moreInfo(b.entity) })),
+        items.map((b) => ({
+          label: b.name,
+          value: b.known ? "" : "–",
+          hint: b.detail || undefined,
+          active: b.active,
+          tone,
+          named: true,
+          onTap: () => this.moreInfo(b.entity),
+        })),
         { minColumns: 2 },
       );
     const showPeople = v.people.length > 0 && this.shows("people");

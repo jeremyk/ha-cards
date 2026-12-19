@@ -21,20 +21,25 @@ const config: PresenceConfig = {
 };
 
 describe("presence model", () => {
-  it("shows who's home, with how long", () => {
+  it("shows who's home by color, with how long", () => {
     const v = presenceView(new StateReader(STATES, NOW), config);
-    expect(v.people.map((p) => [p.name, p.value, p.since, p.active])).toEqual([
-      ["Jeremy", "Home", "45 min", true],
-      ["G", "Away", "30 min", false],
-      ["David", "–", "", false],
+    expect(v.people.map((p) => [p.name, p.detail, p.active, p.known])).toEqual([
+      ["Jeremy", "45m", true, true],
+      ["G", "30m", false, true],
+      ["David", "", false, false],
     ]);
   });
 
-  it("shows occupied rooms and how long they've been occupied", () => {
+  it("names a known zone for someone away", () => {
+    const v = presenceView(new StateReader({ ...STATES, "person.grace": s("person.grace", "work", 150, { friendly_name: "Grace" }) }, NOW), config);
+    expect(v.people[1].detail).toBe("Work · 3h");
+  });
+
+  it("shows occupied rooms by color, with how long", () => {
     const v = presenceView(new StateReader(STATES, NOW), config);
-    expect(v.rooms.map((r) => [r.name, r.value, r.since, r.active])).toEqual([
-      ["Bedroom", "Occupied", "12 min", true],
-      ["Loft", "Clear", "", false],
+    expect(v.rooms.map((r) => [r.name, r.detail, r.active])).toEqual([
+      ["Bedroom", "12m", true],
+      ["Loft", "", false],
     ]);
   });
 });
@@ -55,7 +60,9 @@ describe("cards", () => {
     document.body.appendChild(card);
     await card.updateComplete;
     const text = card.shadowRoot!.textContent!.replace(/\s+/g, " ");
-    for (const t of ["People", "Jeremy", "Home", "Rooms", "Bedroom", "Occupied"]) expect(text).toContain(t);
+    for (const t of ["People", "Jeremy", "Rooms", "Bedroom"]) expect(text).toContain(t);
+    expect(text).toMatch(/Bedroom \d+[mhd]/);
+    for (const t of ["Occupied", "Clear", "since"]) expect(text).not.toContain(t);
   });
 
   it("any card shows a small title with an icon", async () => {
