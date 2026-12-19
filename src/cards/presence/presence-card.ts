@@ -24,7 +24,7 @@ export interface PresenceConfig extends CardConfig {
 export interface PresenceBox {
   entity: string;
   name: string;
-  /** How long, and a zone name for someone away at a known place. */
+  /** People: where and how long (Home · 3h). Rooms: how long occupied. */
   detail: string;
   active: boolean;
   /** False when the entity is missing or unavailable. */
@@ -43,18 +43,18 @@ const durationText = (r: StateReader, entity: string): string => {
 
 /**
  * Each box is a name; color carries the state (green home, blue occupied).
- * The small line shows how long, plus a zone name when someone is somewhere else known.
+ * People's small line says where and for how long (Home · 3h); rooms show how long they've been occupied.
  */
 export function presenceView(r: StateReader, c: PresenceConfig): { people: PresenceBox[]; rooms: PresenceBox[] } {
   const people = c.people.map((p) => {
     const { entity, name } = typeof p === "string" ? { entity: p, name: undefined } : p;
     const state = r.state(entity);
-    const zone = state && state !== "home" && state !== "not_home" ? titleCase(state) : "";
+    const where = state === undefined ? "" : state === "home" ? "Home" : state === "not_home" ? "Away" : titleCase(state);
     const duration = state === undefined ? "" : durationText(r, entity);
     return {
       entity,
       name: name ?? r.attr<string>(entity, "friendly_name") ?? entity.split(".")[1],
-      detail: [zone, duration].filter(Boolean).join(" · "),
+      detail: [where, duration].filter(Boolean).join(" · "),
       active: state === "home",
       known: state !== undefined,
     };

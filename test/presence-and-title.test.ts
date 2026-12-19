@@ -21,11 +21,11 @@ const config: PresenceConfig = {
 };
 
 describe("presence model", () => {
-  it("shows who's home by color, with how long", () => {
+  it("shows who's home, where and for how long", () => {
     const v = presenceView(new StateReader(STATES, NOW), config);
     expect(v.people.map((p) => [p.name, p.detail, p.active, p.known])).toEqual([
-      ["Jeremy", "45m", true, true],
-      ["G", "30m", false, true],
+      ["Jeremy", "Home · 45m", true, true],
+      ["G", "Away · 30m", false, true],
       ["David", "", false, false],
     ]);
   });
