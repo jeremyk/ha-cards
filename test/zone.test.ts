@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ZoneConfig } from "../src/cards/zone/config";
 import { stepTarget, zoneView } from "../src/cards/zone/model";
-import type { RadiantZoneCard } from "../src/cards/zone/radiant-zone-card";
+import type { ClimateZoneCard as RadiantZoneCard } from "../src/cards/zone/radiant-zone-card";
 import { displayValue } from "../src/lib/extras";
 import { StateReader } from "../src/lib/hass";
 import { NOW, entity, fakeHass } from "./fixtures";

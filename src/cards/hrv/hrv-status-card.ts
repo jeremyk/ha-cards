@@ -21,7 +21,10 @@ const LEVEL_ICONS: Record<string, string> = {
 };
 const FILTER_TEXT = { ok: "Filter OK", soon: "Filter soon", bad: "Filter due" } as const;
 
-/** Zehnder HRV: fan level and status, boost/away controls, auto-boost triggers, unit health. */
+/**
+ * Zehnder HRV: fan level and status, boost/away controls, auto-boost triggers, unit health.
+ * Sections for `hide`: buttons, toggles, triggers, unit. `compact: true` = hide toggles, triggers, unit.
+ */
 export class HrvStatusCard extends BaseCard<HrvConfig> {
   static override styles = [baseStyles, componentStyles];
 
@@ -37,7 +40,12 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
   }
 
   override getCardSize() {
-    return this.config?.compact ? 2 : 6;
+    return ["buttons", "toggles", "triggers", "unit"].filter((s) => this.shows(s)).length + 2;
+  }
+
+  protected override shows(section: string): boolean {
+    if (this.config?.compact && ["toggles", "triggers", "unit"].includes(section)) return false;
+    return super.shows(section);
   }
 
   getGridOptions() {
@@ -61,35 +69,8 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
           chip: v.everyoneAway ? chip("info", "Away") : chip("success", "Home"),
           onTap: open(c.climate),
         })}
-        <div class="button-grid">
-          ${actionButton({
-            icon: "mdi:fan-plus",
-            label: "Boost 30 min",
-            onTap: () => this.callService("script", "turn_on", {
-              entity_id: c.boost_script,
-              variables: { reason: "dashboard" },
-            }),
-          })}
-          ${actionButton({
-            icon: "mdi:fan-minus",
-            label: "End boost",
-            disabled: !v.boostActive,
-            onTap: () => this.callService("timer", "finish", { entity_id: c.boost_timer }),
-          })}
-          ${c.compact ? nothing : toggleButton({
-            title: "Away → Low",
-            subtitle: "Everyone out",
-            checked: v.awayEnabled,
-            onTap: () => this.callService("automation", "toggle", { entity_id: c.away_automation }),
-          })}
-          ${c.compact ? nothing : toggleButton({
-            title: "Auto boost",
-            subtitle: "Air & humidity",
-            checked: v.autoEnabled,
-            onTap: () => this.callService("automation", "toggle", { entity_id: c.auto_automation }),
-          })}
-        </div>
-        ${c.compact ? nothing : boxRow(
+        ${this.controls(v.boostActive, v.awayEnabled, v.autoEnabled)}
+        ${!this.shows("triggers") ? nothing : boxRow(
           v.triggers.map((t) => ({
             label: t.label,
             value: t.value,
@@ -101,9 +82,50 @@ export class HrvStatusCard extends BaseCard<HrvConfig> {
           })),
           { paused: !v.autoEnabled },
         )}
-        ${c.compact ? nothing : this.unitBlock(v.unit)}
+        ${this.shows("unit") ? this.unitBlock(v.unit) : nothing}
       </ha-card>
     `;
+  }
+
+  /** Boost / End boost ("buttons") and the Away / Auto boost switches ("toggles"). */
+  private controls(boostActive: boolean, awayEnabled: boolean, autoEnabled: boolean) {
+    const c = this.config!;
+    const items: TemplateResult[] = [];
+    if (this.shows("buttons")) {
+      items.push(
+        actionButton({
+          icon: "mdi:fan-plus",
+          label: "Boost 30 min",
+          onTap: () => this.callService("script", "turn_on", {
+            entity_id: c.boost_script,
+            variables: { reason: "dashboard" },
+          }),
+        }),
+        actionButton({
+          icon: "mdi:fan-minus",
+          label: "End boost",
+          disabled: !boostActive,
+          onTap: () => this.callService("timer", "finish", { entity_id: c.boost_timer }),
+        }),
+      );
+    }
+    if (this.shows("toggles")) {
+      items.push(
+        toggleButton({
+          title: "Away → Low",
+          subtitle: "Everyone out",
+          checked: awayEnabled,
+          onTap: () => this.callService("automation", "toggle", { entity_id: c.away_automation }),
+        }),
+        toggleButton({
+          title: "Auto boost",
+          subtitle: "Air & humidity",
+          checked: autoEnabled,
+          onTap: () => this.callService("automation", "toggle", { entity_id: c.auto_automation }),
+        }),
+      );
+    }
+    return items.length ? html`<div class="button-grid">${items}</div>` : nothing;
   }
 
   private unitBlock(u: UnitStatus): TemplateResult {

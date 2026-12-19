@@ -3,32 +3,30 @@ import { BaseCard, registerCard } from "../../lib/base-card";
 import { boxRow, header, stepper, textLines, toggleButton } from "../../lib/components";
 import { toggleService } from "../../lib/extras";
 import { setting } from "../../lib/format";
+import { PendingValues } from "../../lib/pending-values";
 import { baseStyles, componentStyles } from "../../lib/styles";
 import { ZONE_DEFAULTS, type ZoneConfig } from "./config";
 import { stepTarget, zoneView } from "./model";
 
-/** How long to wait after the last −/+ press before sending the new target. */
-const TARGET_SEND_DELAY_MS = 900;
-
-/** A heating zone: room temperature, target stepper, heating status, plus optional boxes, toggles and lines. */
-export class RadiantZoneCard extends BaseCard<ZoneConfig> {
+/**
+ * One climate zone (radiant thermostat, mini split, …): room temperature, target stepper,
+ * status, plus optional boxes, toggles and lines. Sections for `hide`: toggles, boxes, lines.
+ */
+export class ClimateZoneCard extends BaseCard<ZoneConfig> {
   static override styles = [baseStyles, componentStyles];
 
-  static override properties = {
-    ...BaseCard.properties,
-    pendingTarget: { state: true },
-  };
-
-  /** Target shown while presses are being collected, before it's sent. */
-  declare private pendingTarget?: number;
-  private sendTimer?: ReturnType<typeof setTimeout>;
+  private pending = new PendingValues(
+    (_climate, temperature) =>
+      this.callService("climate", "set_temperature", { entity_id: this.config!.climate, temperature }),
+    () => this.requestUpdate(),
+  );
 
   protected defaultConfig() {
     return ZONE_DEFAULTS as Omit<ZoneConfig, "type">;
   }
 
   override setConfig(config: Partial<ZoneConfig> & { type: string }): void {
-    if (!config?.climate) throw new Error("radiant-zone-card needs a climate entity");
+    if (!config?.climate) throw new Error("This card needs a climate entity");
     super.setConfig(config);
   }
 
@@ -46,40 +44,43 @@ export class RadiantZoneCard extends BaseCard<ZoneConfig> {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this.sendTimer);
+    this.pending.clear();
   }
 
   protected override render(): TemplateResult {
     const c = this.config!;
     const v = zoneView(this.reader(), c);
     const open = (entity: string) => () => this.moreInfo(entity);
-    const shown = this.pendingTarget ?? v.target;
+    const pending = this.pending.get(c.climate);
+    const shown = pending ?? v.target;
+    const limits = v.limits;
 
-    const control = v.limits && shown !== null
+    const control = limits && shown !== null
       ? stepper({
           label: "target",
           value: `${setting(shown)}°`,
-          pending: this.pendingTarget !== undefined,
-          onDown: () => this.nudge(shown, -1, v.limits!),
-          onUp: () => this.nudge(shown, 1, v.limits!),
+          pending: pending !== undefined,
+          onDown: () => this.pending.set(c.climate, stepTarget(shown, -1, limits)),
+          onUp: () => this.pending.set(c.climate, stepTarget(shown, 1, limits)),
         })
       : undefined;
 
+    const { toggles, boxes, lines } = v.extras;
     return html`
       <ha-card>
         ${header({
           icon: c.icon!,
           tone: v.tone,
           title: v.room,
-          aside: v.limits || v.target === null ? undefined : `target ${v.targetText}`,
+          aside: limits || v.target === null ? undefined : `target ${v.targetText}`,
           headline: v.headline,
           detail: v.detail,
           chip: control,
           onTap: open(c.climate),
         })}
-        ${v.extras.toggles.length
+        ${toggles.length && this.shows("toggles")
           ? html`<div class="button-grid">
-              ${v.extras.toggles.map((t, i, all) =>
+              ${toggles.map((t, i, all) =>
                 toggleButton({
                   title: t.name,
                   subtitle: t.subtitle,
@@ -93,31 +94,18 @@ export class RadiantZoneCard extends BaseCard<ZoneConfig> {
               )}
             </div>`
           : nothing}
-        ${v.extras.boxes.length
-          ? boxRow(v.extras.boxes.map((b) => ({ label: b.label, value: b.value, active: b.active, onTap: open(b.entity) })))
+        ${boxes.length && this.shows("boxes")
+          ? boxRow(boxes.map((b) => ({ label: b.label, value: b.value, active: b.active, onTap: open(b.entity) })))
           : nothing}
-        ${v.extras.lines.length
-          ? html`<div class="info">${textLines(v.extras.lines.map((l) => ({ ...l, onTap: open(l.entity) })))}</div>`
+        ${lines.length && this.shows("lines")
+          ? html`<div class="info">${textLines(lines.map((l) => ({ ...l, onTap: open(l.entity) })))}</div>`
           : nothing}
       </ha-card>
     `;
   }
-
-  /** Collect quick presses into one change, then send it. */
-  private nudge(from: number, steps: number, limits: { min: number; max: number; step: number }): void {
-    this.pendingTarget = stepTarget(from, steps, limits);
-    clearTimeout(this.sendTimer);
-    this.sendTimer = setTimeout(() => {
-      const temperature = this.pendingTarget;
-      this.pendingTarget = undefined;
-      if (temperature !== undefined) {
-        this.callService("climate", "set_temperature", { entity_id: this.config!.climate, temperature });
-      }
-    }, TARGET_SEND_DELAY_MS);
-  }
 }
 
-registerCard("radiant-zone-card", RadiantZoneCard, {
-  name: "Radiant zone card",
-  description: "Heating zone: room temperature, target, heating status and extras",
-});
+const META = { name: "Climate zone card", description: "One climate zone: room temperature, target, status and extras" };
+registerCard("climate-zone-card", ClimateZoneCard, META);
+// The original name, kept for existing dashboards.
+registerCard("radiant-zone-card", class extends ClimateZoneCard {}, { ...META, name: "Radiant zone card" });
