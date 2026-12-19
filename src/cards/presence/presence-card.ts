@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
 import { boxRow } from "../../lib/components";
 import { titleCase } from "../../lib/format";
@@ -19,6 +19,15 @@ import { baseStyles, componentStyles } from "../../lib/styles";
 export interface PresenceConfig extends CardConfig {
   people: Array<string | { entity: string; name?: string }>;
   rooms: Array<{ entity: string; name: string }>;
+  /** `lines` (default): a dot, the name and the detail per row. `boxes`: colored boxes. */
+  layout?: "lines" | "boxes";
+  /**
+   * Lines layout only. A number fixes the column count; `auto` (default) fits as many
+   * columns as the card's width allows, each at least `min_column_width` wide.
+   */
+  columns?: number | "auto";
+  /** Narrowest a column may get with `columns: auto`, in px (default 150). */
+  min_column_width?: number;
 }
 
 export interface PresenceBox {
@@ -73,7 +82,65 @@ export function presenceView(r: StateReader, c: PresenceConfig): { people: Prese
 }
 
 export class PresenceCard extends BaseCard<PresenceConfig> {
-  static override styles = [baseStyles, componentStyles];
+  static override styles = [
+    baseStyles,
+    componentStyles,
+    css`
+      .lines {
+        display: grid;
+        grid-template-columns: var(--grid-columns);
+        column-gap: 16px;
+        row-gap: 2px;
+        margin-bottom: 4px;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 0;
+        min-width: 0;
+        cursor: pointer;
+      }
+      .line .who {
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .line .detail {
+        flex: none;
+        margin-left: auto;
+        font-size: 12.5px;
+        color: var(--secondary-text-color);
+        white-space: nowrap;
+      }
+      .line.off .who {
+        color: var(--secondary-text-color);
+        font-weight: 400;
+      }
+      .dot.home {
+        background: var(--tone-success);
+      }
+      .dot.occupied {
+        background: var(--tone-info);
+      }
+      .dot.idle {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--disabled-color, #8a8a8a);
+      }
+      .group-label.first {
+        margin-top: 0;
+      }
+      .lines-layout .group-label {
+        margin: 10px 0 2px 0;
+      }
+      .lines-layout .group-label.first {
+        margin-top: 0;
+      }
+    `,
+  ];
 
   // Keeps the "12m" counters moving.
   protected override tickMs = 60_000;
@@ -97,29 +164,51 @@ export class PresenceCard extends BaseCard<PresenceConfig> {
   protected override render(): TemplateResult {
     const c = this.config!;
     const v = presenceView(this.reader(), c);
-    const boxes = (items: PresenceBox[], tone: "success" | "info") =>
-      boxRow(
-        items.map((b) => ({
-          label: b.name,
-          value: b.known ? "" : "–",
-          hint: b.detail || undefined,
-          active: b.active,
-          tone,
-          named: true,
-          onTap: () => this.moreInfo(b.entity),
-        })),
-        { minColumns: 2 },
-      );
     const showPeople = v.people.length > 0 && this.shows("people");
     const showRooms = v.rooms.length > 0 && this.shows("rooms");
     const both = showPeople && showRooms;
+    const group = (label: string, items: PresenceBox[], kind: "home" | "occupied", first: boolean) => html`
+      ${both ? html`<div class="group-label ${first ? "first" : ""}">${label}</div>` : nothing}
+      ${c.layout === "boxes" ? this.boxes(items, kind === "home" ? "success" : "info") : this.lines(items, kind)}
+    `;
     return html`
-      <ha-card>
+      <ha-card class=${c.layout === "boxes" ? "" : "lines-layout"}>
         ${this.titleRow()}
-        ${showPeople ? html`${both ? html`<div class="group-label">People</div>` : nothing}${boxes(v.people, "success")}` : nothing}
-        ${showRooms ? html`${both ? html`<div class="group-label">Rooms</div>` : nothing}${boxes(v.rooms, "info")}` : nothing}
+        ${showPeople ? group("People", v.people, "home", true) : nothing}
+        ${showRooms ? group("Rooms", v.rooms, "occupied", !showPeople) : nothing}
       </ha-card>
     `;
+  }
+
+  private lines(items: PresenceBox[], kind: "home" | "occupied"): TemplateResult {
+    const { columns = "auto", min_column_width = 150 } = this.config!;
+    const grid = columns === "auto"
+      ? `repeat(auto-fill, minmax(min(${min_column_width}px, 100%), 1fr))`
+      : `repeat(${columns}, minmax(0, 1fr))`;
+    return html`<div class="lines" style="--grid-columns: ${grid}">
+      ${items.map(
+        (b) => html`<div class="line ${b.active ? "" : "off"}" @click=${() => this.moreInfo(b.entity)}>
+          <span class="dot ${b.active ? kind : "idle"}"></span>
+          <span class="who">${b.name}</span>
+          <span class="detail">${b.known ? b.detail : "–"}</span>
+        </div>`,
+      )}
+    </div>`;
+  }
+
+  private boxes(items: PresenceBox[], tone: "success" | "info"): TemplateResult {
+    return boxRow(
+      items.map((b) => ({
+        label: b.name,
+        value: b.known ? "" : "–",
+        hint: b.detail || undefined,
+        active: b.active,
+        tone,
+        named: true,
+        onTap: () => this.moreInfo(b.entity),
+      })),
+      { minColumns: 2 },
+    );
   }
 }
 

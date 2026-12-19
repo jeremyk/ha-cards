@@ -77,3 +77,39 @@ describe("cards", () => {
     expect(title.querySelector("ha-icon")).not.toBeNull();
   });
 });
+
+describe("presence-card layouts", () => {
+  beforeAll(async () => {
+    await import("../src/index");
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+  async function mount(extra: object) {
+    const { hass } = fakeHass(STATES);
+    const card = document.createElement("presence-card") as HTMLElement & { setConfig(c: unknown): void; hass: unknown; updateComplete: Promise<boolean> };
+    card.setConfig({ ...config, ...extra });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    return card.shadowRoot!;
+  }
+
+  it("uses lines by default, with columns that fit the width", async () => {
+    const root = await mount({});
+    expect(root.querySelectorAll(".line")).toHaveLength(5);
+    expect(root.querySelector(".box")).toBeNull();
+    expect((root.querySelector(".lines") as HTMLElement).getAttribute("style")).toContain("auto-fill, minmax(min(150px, 100%), 1fr)");
+  });
+
+  it("takes a fixed column count or a minimum column width", async () => {
+    expect(((await mount({ columns: 2 })).querySelector(".lines") as HTMLElement).getAttribute("style")).toContain("repeat(2, minmax(0, 1fr))");
+    document.body.innerHTML = "";
+    expect(((await mount({ min_column_width: 120 })).querySelector(".lines") as HTMLElement).getAttribute("style")).toContain("min(120px, 100%)");
+  });
+
+  it("still offers boxes", async () => {
+    const root = await mount({ layout: "boxes" });
+    expect(root.querySelectorAll(".box.named")).toHaveLength(5);
+  });
+});
