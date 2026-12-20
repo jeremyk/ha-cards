@@ -37,77 +37,73 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
       }
-      .w-icon {
+      .lead {
         flex: none;
-        display: flex;
-        color: var(--primary-text-color);
-        cursor: pointer;
-        --mdc-icon-size: 52px;
-      }
-      .now {
-        flex: none;
-      }
-      .now .t {
-        cursor: pointer;
-      }
-      .now .t {
-        font-size: 38px;
-        font-weight: 300;
-        line-height: 1.05;
-      }
-      .sun {
         display: flex;
         align-items: center;
-        gap: 2px;
-        font-size: 10.5px;
-        color: var(--secondary-text-color);
-        white-space: nowrap;
-        margin-top: 3px;
-        --mdc-icon-size: 12px;
+        gap: 6px;
+        cursor: pointer;
       }
-      .now .line {
+      .w-icon {
         display: flex;
-        align-items: flex-start;
-        gap: 5px;
+        flex-direction: column;
+        align-items: center;
+        font-size: 11px;
+        line-height: 1.1;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 44px;
       }
-      /* Your own reading, small and tinted so it reads as a pair with the forecast */
+      .w-icon ha-icon {
+        color: var(--primary-text-color);
+      }
+      .now {
+        font-size: 40px;
+        font-weight: 300;
+        line-height: 1;
+      }
+      /* Your own reading: a tinted chip so it reads as the house's own, next to the forecast */
       .local {
-        text-align: center;
-        margin-top: 4px;
-        color: color-mix(in srgb, var(--tone-info) 45%, var(--primary-text-color));
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 5px 10px 4px;
+        border-radius: 12px;
+        color: color-mix(in srgb, var(--tone-info) 55%, var(--primary-text-color));
+        background: color-mix(in srgb, var(--tone-info) 12%, transparent);
         cursor: pointer;
       }
       .local .v {
-        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        font-size: 19px;
         line-height: 1.1;
+        --mdc-icon-size: 16px;
       }
       .local .l {
-        font-size: 9.5px;
+        font-size: 10px;
         opacity: 0.85;
       }
       .cond {
         flex: 0 1 auto;
         min-width: 0;
+        text-align: right;
         font-size: 12px;
+        line-height: 1.45;
         color: var(--secondary-text-color);
-        line-height: 1.35;
       }
-      .cond b {
-        display: block;
-        font-size: 14px;
-        font-weight: 500;
-        color: var(--primary-text-color);
-      }
-      .cond span,
-      .cond b {
+      .cond span {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 2px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-      }
-      .cond span {
-        display: block;
+        --mdc-icon-size: 13px;
       }
       .tabs {
         display: flex;
@@ -307,21 +303,19 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           </div>`,
         )}
         <div class="top">
-          <div class="w-icon" @click=${() => this.moreInfo(c.entity)}><ha-icon .icon=${v.icon}></ha-icon></div>
-          <div class="now">
-            <div class="line">
-              <div class="t" @click=${() => this.moreInfo(c.entity)}>${v.temp}</div>
-              ${v.local
-                ? html`<div class="local" @click=${() => this.moreInfo(c.local!.entity)}>
-                    <div class="v">${v.local.value}</div>
-                    <div class="l">${v.local.label}</div>
-                  </div>`
-                : nothing}
-            </div>
-            ${v.sun ? html`<div class="sun"><ha-icon .icon=${"mdi:weather-sunset-up"}></ha-icon>${v.sun}</div>` : nothing}
+          <div class="lead" @click=${() => this.moreInfo(c.entity)}>
+            <div class="w-icon"><ha-icon .icon=${v.icon}></ha-icon>${v.condition}</div>
+            <div class="now">${v.temp}</div>
           </div>
+          ${v.local
+            ? html`<div class="local" @click=${() => this.moreInfo(c.local!.entity)}>
+                <div class="v"><ha-icon .icon=${"mdi:home-thermometer-outline"}></ha-icon>${v.local.value}</div>
+                <div class="l">${v.local.label}</div>
+              </div>`
+            : nothing}
           <div class="cond">
-            <b>${v.condition}</b>${v.humidity ? html`<span>${v.humidity}</span>` : nothing}${v.wind ? html`<span>${v.wind}</span>` : nothing}
+            ${v.humidity ? html`<span>${v.humidity}</span>` : nothing}${v.wind ? html`<span>${v.wind}</span>` : nothing}
+            ${v.sun ? html`<span><ha-icon .icon=${"mdi:weather-sunset-up"}></ha-icon>${v.sun}</span>` : nothing}
           </div>
         </div>
         ${v.outlook ? html`<div class="outlook" style="--tone: var(--tone-${v.outlook.tone})">${v.outlook.text}</div>` : nothing}
