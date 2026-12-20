@@ -5,6 +5,8 @@ import "./cards/zones/climate-zones-card";
 import "./cards/hot-water/hot-water-card";
 import "./cards/presence/presence-card";
 import "./cards/house/house-controls-card";
+import "./cards/space/space-card";
+import "./cards/attention/attention-card";
 
 console.info(
   `%c ha-cards %c ${__VERSION__} `,
