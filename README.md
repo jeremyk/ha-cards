@@ -215,7 +215,9 @@ bars:
 
 An energy value can also be a rolling total from Home Assistant's long-term
 statistics, which are kept indefinitely (state history isn't), e.g. the last 30
-days of a meter: `{ entity: sensor.heater_energy_total, days: 30 }`.
+days of a meter: `{ entity: sensor.heater_energy_total, days: 30 }`. Add
+`minus: sensor.other_meter` to subtract a second meter over the same window,
+e.g. a plug-metered load from the circuit it's on.
 
 A hero reading with `show_unit: false` drops its unit ("31.4" over "kWh today").
 

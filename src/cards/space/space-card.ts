@@ -224,20 +224,24 @@ export class SpaceCard extends BaseCard<SpaceConfig> {
     const callWS = this.hass?.callWS;
     if (!specs.length || !callWS || Date.now() - this.rollingFetched < SpaceCard.ROLLING_MS) return;
     this.rollingFetched = Date.now();
+    const change = async (statistic_id: string, days: number): Promise<number | null> => {
+      try {
+        const res = await callWS.call(this.hass, {
+          type: "recorder/statistic_during_period",
+          statistic_id,
+          rolling_window: { duration: { days } },
+          types: ["change"],
+        });
+        const value = (res as { change?: number | null } | null)?.change;
+        return typeof value === "number" ? value : null;
+      } catch {
+        return null;
+      }
+    };
     void Promise.all(
       specs.map(async (spec) => {
-        try {
-          const res = await callWS.call(this.hass, {
-            type: "recorder/statistic_during_period",
-            statistic_id: spec.entity,
-            rolling_window: { duration: { days: spec.days } },
-            types: ["change"],
-          });
-          const change = (res as { change?: number | null } | null)?.change;
-          this.rolling.set(rollingKey(spec), typeof change === "number" ? change : null);
-        } catch {
-          this.rolling.set(rollingKey(spec), null);
-        }
+        const [total, less] = await Promise.all([change(spec.entity, spec.days), spec.minus ? change(spec.minus, spec.days) : 0]);
+        this.rolling.set(rollingKey(spec), total === null || less === null ? null : total - less);
       }),
     ).then(() => this.requestUpdate());
   }
