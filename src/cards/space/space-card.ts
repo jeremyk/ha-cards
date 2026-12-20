@@ -6,7 +6,7 @@ import { RowControls } from "../../lib/row-controls";
 import { normalizeRow } from "../../lib/rows";
 import { baseStyles, componentStyles } from "../../lib/styles";
 import type { SpaceConfig } from "./config";
-import { spaceView, type SettingView, type SpaceView } from "./model";
+import { rollingKey, rollingSpecs, spaceView, type SettingView, type SpaceView } from "./model";
 
 /**
  * A place and what runs in it — the garage, the van, the whole house's power:
@@ -153,6 +153,11 @@ export class SpaceCard extends BaseCard<SpaceConfig> {
 
   protected override tickMs = 60_000;
 
+  /** Long-term statistics only move hourly; refetch at most this often. */
+  private static readonly ROLLING_MS = 10 * 60_000;
+  private rolling = new Map<string, number | null>();
+  private rollingFetched = 0;
+
   private settingsOpen: boolean | null = null;
   private barsExpanded = false;
 
@@ -173,6 +178,8 @@ export class SpaceCard extends BaseCard<SpaceConfig> {
 
   override setConfig(config: Partial<SpaceConfig> & { type: string }): void {
     super.setConfig({ ...config, rows: (config?.rows ?? []).map(normalizeRow) });
+    this.rolling = new Map();
+    this.rollingFetched = 0;
   }
 
   static getStubConfig(_hass: unknown, entities: string[]) {
@@ -192,7 +199,8 @@ export class SpaceCard extends BaseCard<SpaceConfig> {
 
   protected override render(): TemplateResult {
     const c = this.config!;
-    const v = spaceView(this.reader(), c, { barsExpanded: this.barsExpanded });
+    this.fetchRolling();
+    const v = spaceView(this.reader(), c, { barsExpanded: this.barsExpanded, rolling: this.rolling });
     return html`
       <ha-card>
         ${this.titleRow(v.aside ? html`<span class="tap" @click=${() => this.moreInfo(c.aside!.entity)}>${v.aside}</span>` : null)}
@@ -208,6 +216,30 @@ export class SpaceCard extends BaseCard<SpaceConfig> {
         ${this.shows("energy") && v.energy ? this.energy(v.energy) : nothing}
       </ha-card>
     `;
+  }
+
+  /** Rolling totals (e.g. the last 30 days) from Home Assistant's long-term statistics. */
+  private fetchRolling(): void {
+    const specs = rollingSpecs(this.config?.energy);
+    const callWS = this.hass?.callWS;
+    if (!specs.length || !callWS || Date.now() - this.rollingFetched < SpaceCard.ROLLING_MS) return;
+    this.rollingFetched = Date.now();
+    void Promise.all(
+      specs.map(async (spec) => {
+        try {
+          const res = await callWS.call(this.hass, {
+            type: "recorder/statistic_during_period",
+            statistic_id: spec.entity,
+            rolling_window: { duration: { days: spec.days } },
+            types: ["change"],
+          });
+          const change = (res as { change?: number | null } | null)?.change;
+          this.rolling.set(rollingKey(spec), typeof change === "number" ? change : null);
+        } catch {
+          this.rolling.set(rollingKey(spec), null);
+        }
+      }),
+    ).then(() => this.requestUpdate());
   }
 
   private bars(b: NonNullable<SpaceView["bars"]>): TemplateResult {

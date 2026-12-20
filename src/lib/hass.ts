@@ -11,6 +11,8 @@ export interface HassEntity {
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
+  /** WebSocket command, e.g. recorder statistics. */
+  callWS?<T = unknown>(msg: Record<string, unknown>): Promise<T>;
   themes?: { darkMode?: boolean };
 }
 
