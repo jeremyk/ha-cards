@@ -28,6 +28,10 @@ full on one dashboard and slim on another:
 | presence-card | `people`, `rooms` |
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
 
+When something a card controls goes offline (unavailable or unknown in Home
+Assistant), its row or header says **Offline** in grey and its controls stay
+where they are, greyed out and disabled, until it comes back.
+
 ## Install
 
 **HACS (recommended):** HACS → ⋮ → Custom repositories → add
@@ -115,18 +119,9 @@ zones:
     icon: mdi:garage
 ```
 
-Each zone takes the same `climate`, `room`, `demand`, `heating`, `icon` and
-`offline_text` keys as the single-zone card. Off zones show no stepper; tapping
-a row opens the thermostat.
-
-A unit that's unavailable shows a red "Thermostat offline". For one you power
-off on purpose, set `offline_text` and that text shows in grey instead:
-
-```yaml
-  - name: Loft
-    climate: climate.ac_loft
-    offline_text: Breaker off
-```
+Each zone takes the same `climate`, `room`, `demand`, `heating` and `icon` keys
+as the single-zone card. Off zones show no stepper; tapping a row opens the
+thermostat.
 
 ## Hot water card
 

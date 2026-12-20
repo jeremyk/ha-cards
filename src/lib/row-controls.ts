@@ -35,12 +35,13 @@ export class RowControls {
   private control(v: RowView): TemplateResult | null {
     const c = v.control;
     if (!c) return null;
-    if (c.kind === "switch") return rowSwitch({ checked: c.on, label: v.name, onTap: () => this.toggle(c) });
-    const armed = this.armed === c.entity;
-    return pillButton({ label: armed ? `${c.label}?` : c.label, armed, onTap: () => this.press(c) });
+    if (c.kind === "switch") return rowSwitch({ checked: c.on, label: v.name, disabled: c.disabled, onTap: () => this.toggle(c) });
+    const armed = this.armed === c.entity && !c.disabled;
+    return pillButton({ label: armed ? `${c.label}?` : c.label, armed, disabled: c.disabled, onTap: () => this.press(c) });
   }
 
   private toggle(c: Extract<RowControl, { kind: "switch" }>): void {
+    if (c.disabled) return;
     if (c.entities.length === 1) {
       const [entity] = c.entities;
       this.host.callService(...toggleService(entity), { entity_id: entity });
@@ -51,6 +52,7 @@ export class RowControls {
   }
 
   private press(c: Extract<RowControl, { kind: "button" }>): void {
+    if (c.disabled) return;
     clearTimeout(this.timer);
     if (c.confirm && this.armed !== c.entity) {
       this.armed = c.entity;

@@ -445,6 +445,19 @@ export const componentStyles = css`
     background: var(--primary-color);
   }
 
+  /* Controls for something offline: greyed out, no hover */
+  .segment[disabled],
+  .row-switch[disabled],
+  .pill[disabled] {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .button[disabled]:hover,
+  .segment[disabled]:hover,
+  .pill[disabled]:hover {
+    background: none;
+  }
+
   /* Single toggle spanning both columns */
   .button-grid .wide {
     grid-column: 1 / -1;

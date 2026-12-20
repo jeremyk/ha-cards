@@ -67,8 +67,8 @@ describe("hot water model", () => {
     expect(hwView({ "switch.hot_water_enable": "off", "automation.hot_water_schedule": "off" }).detail).toBe("schedule paused");
   });
 
-  it("flags the Shelly being unreachable", () => {
-    expect(hwView({ "switch.hot_water_enable": "unavailable" })).toMatchObject({ state: "offline", tone: "danger" });
+  it("shows the Shelly being unreachable as Offline in grey", () => {
+    expect(hwView({ "switch.hot_water_enable": "unavailable" })).toMatchObject({ state: "offline", headline: "Offline", tone: "neutral" });
   });
 });
 
@@ -160,25 +160,26 @@ describe("cards", () => {
     expect(rows[1]).toMatch(/Garage Heat · fan medium 66° − 62.5° \+/);
   });
 
-  it("climate-zones-card shows an expected outage in grey with its own text", async () => {
-    const config = {
-      zones: [
-        { name: "Loft", climate: "climate.ac_loft", offline_text: "Breaker off" },
-        { name: "Bedroom", climate: "climate.ac_mbr" },
-      ],
-    };
-    const states = statesOf({
-      "climate.ac_loft": { state: "unavailable", attributes: {} },
-      "climate.ac_mbr": { state: "unavailable", attributes: {} },
-    });
-    const { root } = await mount<ClimateZonesCard>("climate-zones-card", config, states);
-    const rows = [...root.querySelectorAll(".list-row")];
-    const textOf = (r: Element) => r.textContent!.replace(/\s+/g, " ").trim();
-    expect(textOf(rows[0])).toMatch(/^Loft Breaker off –$/);
-    expect(textOf(rows[1])).toMatch(/^Bedroom Thermostat offline –$/);
-    expect(rows[0].outerHTML).not.toContain("danger");
-    expect(rows[1].outerHTML).toContain("danger");
-    expect(rows[0].querySelector('[aria-label="Raise"]')).toBeNull();
+  it("climate-zones-card shows an offline zone in grey with a disabled stepper", async () => {
+    const states = statesOf({ ...ZONES, "climate.ac_loft": { state: "unavailable", attributes: {} } });
+    const { calls, root } = await mount<ClimateZonesCard>("climate-zones-card", zonesConfig, states);
+    const [loft] = [...root.querySelectorAll<HTMLElement>(".list-row")];
+    expect(loft.textContent!.replace(/\s+/g, " ").trim()).toMatch(/^Loft Offline – − – \+$/);
+    expect(loft.style.getPropertyValue("--tone")).toBe("var(--tone-neutral)");
+    const steps = [...loft.querySelectorAll<HTMLButtonElement>(".step")];
+    expect(steps.map((b) => b.disabled)).toEqual([true, true]);
+    for (const b of steps) b.click();
+    expect(calls).toEqual([]);
+  });
+
+  it("hot-water-card disables its switches when the Shelly is offline", async () => {
+    const { calls, root, text } = await mount("hot-water-card", {}, statesOf({ ...HOT_WATER, "switch.hot_water_enable": "unavailable" }));
+    expect(text()).toContain("Offline");
+    const [recirc, schedule] = [...root.querySelectorAll<HTMLButtonElement>(".toggle")];
+    expect(recirc.disabled).toBe(true);
+    expect(schedule.disabled).toBe(false);
+    recirc.click();
+    expect(calls).toEqual([]);
   });
 
   it("climate-zones-card sends one target per zone after quick presses", async () => {

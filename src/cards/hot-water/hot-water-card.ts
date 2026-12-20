@@ -30,7 +30,8 @@ export class HotWaterCard extends BaseCard<HotWaterConfig> {
 
   protected override render(): TemplateResult {
     const c = this.config!;
-    const v = hotWaterView(this.reader(), c);
+    const r = this.reader();
+    const v = hotWaterView(r, c);
     const open = (entity: string) => () => this.moreInfo(entity);
     const toggle = (entity: string) => () =>
       this.callService(entity.split(".")[0] === "automation" ? "automation" : "switch", "toggle", { entity_id: entity });
@@ -38,10 +39,10 @@ export class HotWaterCard extends BaseCard<HotWaterConfig> {
     const switches: TemplateResult[] = [];
     const both = this.shows("toggle") && this.shows("schedule");
     if (this.shows("toggle")) {
-      switches.push(toggleButton({ title: "Recirculation", subtitle: "Hot water ready at the taps", checked: v.enabled, wide: !both, onTap: toggle(c.enable) }));
+      switches.push(toggleButton({ title: "Recirculation", subtitle: "Hot water ready at the taps", checked: v.enabled, wide: !both, disabled: v.state === "offline", onTap: toggle(c.enable) }));
     }
     if (this.shows("schedule")) {
-      switches.push(toggleButton({ title: "Schedule", subtitle: c.schedule_text, checked: v.scheduleOn, wide: !both, onTap: toggle(c.schedule) }));
+      switches.push(toggleButton({ title: "Schedule", subtitle: c.schedule_text, checked: v.scheduleOn, wide: !both, disabled: r.state(c.schedule) === undefined, onTap: toggle(c.schedule) }));
     }
 
     return html`

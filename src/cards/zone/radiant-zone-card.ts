@@ -55,6 +55,7 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
     const pending = this.pending.get(c.climate);
     const shown = pending ?? v.target;
     const limits = v.limits;
+    const offline = v.mode === "offline";
 
     const control = limits && shown !== null
       ? stepper({
@@ -64,7 +65,9 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
           onDown: () => this.pending.set(c.climate, stepTarget(shown, -1, limits)),
           onUp: () => this.pending.set(c.climate, stepTarget(shown, 1, limits)),
         })
-      : undefined;
+      : offline
+        ? stepper({ label: "target", value: "–", disabled: true, onDown: () => {}, onUp: () => {} })
+        : undefined;
 
     const { toggles, boxes, lines } = v.extras;
     // The Fan row already shows the speed
@@ -86,6 +89,7 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
         ${v.modes.length && this.shows("modes")
           ? segmented({
               label: "Mode",
+              disabled: offline,
               options: v.modes.map((m) => ({
                 label: m.label,
                 active: m.active,
@@ -96,6 +100,7 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
         ${fanRow
           ? segmented({
               label: "Fan",
+              disabled: offline,
               options: v.fans.map((f) => ({
                 label: f.label,
                 active: f.active,
@@ -111,6 +116,7 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
                   subtitle: t.subtitle,
                   checked: t.checked,
                   wide: all.length % 2 === 1 && i === all.length - 1,
+                  disabled: !t.available,
                   onTap: () => {
                     const [domain, service] = toggleService(t.entity);
                     this.callService(domain, service, { entity_id: t.entity });
