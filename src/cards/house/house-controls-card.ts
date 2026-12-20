@@ -1,18 +1,14 @@
 import { html, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
-import { listRow, pillButton, rowSwitch } from "../../lib/components";
-import { toggleService } from "../../lib/extras";
+import { RowControls } from "../../lib/row-controls";
+import { normalizeRow } from "../../lib/rows";
 import { baseStyles, componentStyles } from "../../lib/styles";
-import { HOT_WATER_DEFAULTS } from "../hot-water/config";
-import type { HouseConfig, HouseRowConfig } from "./config";
-import { houseRows, type HouseRowView, type RowControl } from "./model";
-
-/** How long a first tap on a confirm button waits for the second. */
-const CONFIRM_MS = 4000;
+import type { HouseConfig } from "./config";
+import { houseRows } from "./model";
 
 /**
  * Things around the house, one row each: status and how long, and a switch or
- * button on the right. Row types: switch (default), cover, hot-water.
+ * button on the right. Row types: switch (default), cover, hot-water, status, climate.
  *
  * ```yaml
  * type: custom:house-controls-card
@@ -32,9 +28,11 @@ export class HouseControlsCard extends BaseCard<HouseConfig> {
   /** Durations ("Closed · 3h") move on without state changes. */
   protected override tickMs = 60_000;
 
-  /** The button waiting for its confirming tap, by entity. */
-  private armed: string | null = null;
-  private armTimer?: ReturnType<typeof setTimeout>;
+  private controls = new RowControls({
+    callService: (d, sv, data) => this.callService(d, sv, data),
+    moreInfo: (e) => this.moreInfo(e),
+    requestUpdate: () => this.requestUpdate(),
+  });
 
   protected defaultConfig() {
     return { rows: [] } as Omit<HouseConfig, "type">;
@@ -42,11 +40,7 @@ export class HouseControlsCard extends BaseCard<HouseConfig> {
 
   override setConfig(config: Partial<HouseConfig> & { type: string }): void {
     if (!Array.isArray(config?.rows) || config.rows.length === 0) throw new Error("Add at least one row under rows:");
-    const rows = config.rows.map((row: HouseRowConfig) => {
-      if (row?.type === "hot-water") return { ...HOT_WATER_DEFAULTS, ...row };
-      if (!row?.name || !row?.entity) throw new Error("Each row needs a name and an entity (or type: hot-water)");
-      return row;
-    });
+    const rows = config.rows.map(normalizeRow);
     // Hot water rows carry their defaults so their entities are watched
     super.setConfig({ ...config, rows });
   }
@@ -66,46 +60,16 @@ export class HouseControlsCard extends BaseCard<HouseConfig> {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this.armTimer);
-    this.armed = null;
+    this.controls.dispose();
   }
 
   protected override render(): TemplateResult {
     const views = houseRows(this.reader(), this.config!.rows);
     return html`
       <ha-card>
-        ${this.titleRow()} ${views.map((v) => this.row(v))}
+        ${this.titleRow()} ${views.map((v) => this.controls.row(v))}
       </ha-card>
     `;
-  }
-
-  private row(v: HouseRowView): TemplateResult {
-    return listRow({ icon: v.icon, tone: v.tone, name: v.name, detail: v.detail, onTap: () => this.moreInfo(v.entity), trailing: this.control(v) });
-  }
-
-  private control(v: HouseRowView): TemplateResult | null {
-    const c = v.control;
-    if (!c) return null;
-    if (c.kind === "switch") {
-      return rowSwitch({ checked: c.on, label: v.name, onTap: () => this.callService(...toggleService(c.entity), { entity_id: c.entity }) });
-    }
-    const armed = this.armed === c.entity;
-    return pillButton({ label: armed ? `${c.label}?` : c.label, armed, onTap: () => this.press(c) });
-  }
-
-  private press(c: Extract<RowControl, { kind: "button" }>): void {
-    clearTimeout(this.armTimer);
-    if (c.confirm && this.armed !== c.entity) {
-      this.armed = c.entity;
-      this.armTimer = setTimeout(() => {
-        this.armed = null;
-        this.requestUpdate();
-      }, CONFIRM_MS);
-    } else {
-      this.armed = null;
-      this.callService(c.domain, c.service, { entity_id: c.entity });
-    }
-    this.requestUpdate();
   }
 }
 
