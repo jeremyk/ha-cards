@@ -41,11 +41,20 @@ export interface SettingSpec {
   digits?: number;
 }
 
-/** Energy by device and period: one row per device, one entity per column. */
+/**
+ * A rolling total from Home Assistant's long-term statistics, e.g. the last
+ * 30 days of an energy meter. Kept indefinitely, unlike state history.
+ */
+export interface RollingSpec {
+  entity: string;
+  days: number;
+}
+
+/** Energy by device and period: one row per device, one value per column (an entity or a rolling total). */
 export interface EnergySpec {
   title?: string;
   columns: string[];
-  rows: Array<{ name: string; values: string[] }>;
+  rows: Array<{ name: string; values: Array<string | RollingSpec> }>;
 }
 
 export interface SpaceConfig extends CardConfig {

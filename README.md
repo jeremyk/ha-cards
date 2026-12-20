@@ -12,6 +12,7 @@ new card is mostly layout and entity names.
 | `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
 | `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
 | `custom:space-card` | A place and what runs in it (garage, van, the house's power): big readings, a one-line verdict, device rows, power bars, settings, energy table |
+| `custom:home-weather-card` | Condensed weather: now, your own reading beside it, a one-line outlook (rain, snow mix, wind), NWS alerts, and Days / Rain / Radar panels |
 | `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear" |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
@@ -212,7 +213,30 @@ bars:
   other: { entity: sensor.balance_power, name: Unmonitored }
 ```
 
+An energy value can also be a rolling total from Home Assistant's long-term
+statistics, which are kept indefinitely (state history isn't), e.g. the last 30
+days of a meter: `{ entity: sensor.heater_energy_total, days: 30 }`.
+
 A hero reading with `show_unit: false` drops its unit ("31.4" over "kWh today").
+
+## Home weather card
+
+The weather entity's conditions, your own outdoor sensor beside them, a line
+about the next 24 hours ("Dry until about 8 am, then rain · .96″ · wind to
+24 mph"), any NWS alerts, and tabs for the next days and the next `hours` (a chart of
+temperature lines over rain bars) and the NWS radar loop for `radar_station`. Forecasts
+come from the entity's own forecast subscription.
+
+```yaml
+type: custom:home-weather-card
+entity: weather.forecast_home
+local: { entity: sensor.outside_temperature, label: "4606" }
+alerts: sensor.nws_alerts        # NWS Alerts integration (optional)
+radar_station: KATX              # default
+hours: 8                         # default
+days: 6                          # default
+wind_warn: 20                    # mention wind at or above this (default 20)
+```
 
 ## Attention card
 
