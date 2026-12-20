@@ -22,5 +22,7 @@ export default defineConfig({
     environment: "happy-dom",
     globals: true,
     include: ["test/**/*.test.ts"],
+    // Times in tests read as the house's own clock
+    env: { TZ: "America/Los_Angeles" },
   },
 });
