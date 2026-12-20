@@ -107,7 +107,7 @@ describe("home-weather-card", () => {
     const root = card.shadowRoot!;
     expect(root.querySelectorAll(".days > div")).toHaveLength(3);
     expect(root.querySelector(".outlook")!.textContent).toContain("then rain");
-    root.querySelector<HTMLButtonElement>('[aria-label="Radar"]')!.click();
+    [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.includes("Radar"))!.click();
     await card.updateComplete;
     expect(root.querySelector(".days")).toBeNull();
     expect(root.querySelector<HTMLImageElement>("img.radar")!.src).toContain("radar.weather.gov/ridge/standard/KATX_loop.gif");

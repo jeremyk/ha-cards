@@ -6,7 +6,7 @@ import { weatherView, type Forecast, type WeatherConfig, type WeatherView } from
 type Panel = "days" | "rain" | "radar";
 const PANELS: Array<{ key: Panel; icon: string; label: string }> = [
   { key: "days", icon: "mdi:calendar-week", label: "Days" },
-  { key: "rain", icon: "mdi:umbrella", label: "Rain, next hours" },
+  { key: "rain", icon: "mdi:umbrella", label: "Rain" },
   { key: "radar", icon: "mdi:radar", label: "Radar" },
 ];
 
@@ -36,15 +36,15 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       .top {
         display: flex;
         align-items: center;
-        gap: 6px;
+        justify-content: space-between;
+        gap: 10px;
       }
       .w-icon {
         flex: none;
         display: flex;
-        align-self: flex-start;
-        margin-top: 2px;
-        color: var(--secondary-text-color);
-        --mdc-icon-size: 28px;
+        color: var(--primary-text-color);
+        cursor: pointer;
+        --mdc-icon-size: 52px;
       }
       .now {
         flex: none;
@@ -53,7 +53,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         cursor: pointer;
       }
       .now .t {
-        font-size: 34px;
+        font-size: 38px;
         font-weight: 300;
         line-height: 1.05;
       }
@@ -88,7 +88,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         opacity: 0.85;
       }
       .cond {
-        flex: 1;
+        flex: 0 1 auto;
         min-width: 0;
         font-size: 12px;
         color: var(--secondary-text-color);
@@ -109,33 +109,31 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       .cond span {
         display: block;
       }
-      .seg {
-        flex: none;
-        align-self: flex-start;
+      .tabs {
         display: flex;
-        border: 1px solid var(--divider-color);
-        border-radius: 16px;
-        overflow: hidden;
+        margin-top: 10px;
+        border-bottom: 1px solid var(--faint-line);
       }
-      .seg button {
+      .tabs button {
         all: unset;
-        width: 27px;
-        height: 28px;
+        flex: 1;
         display: flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
+        gap: 6px;
+        padding: 7px 0 6px;
+        font-size: 13px;
         color: var(--secondary-text-color);
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        cursor: pointer;
         --mdc-icon-size: 16px;
       }
-      .seg button + button {
-        border-left: 1px solid var(--divider-color);
-      }
-      .seg button[aria-pressed="true"] {
+      .tabs button[aria-selected="true"] {
         color: var(--tone-info);
-        background: color-mix(in srgb, var(--tone-info) 16%, transparent);
+        border-bottom-color: var(--tone-info);
       }
-      .seg button:focus-visible {
+      .tabs button:focus-visible {
         outline: 2px solid var(--primary-color);
         outline-offset: -2px;
       }
@@ -309,7 +307,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           </div>`,
         )}
         <div class="top">
-          <div class="w-icon"><ha-icon .icon=${v.icon}></ha-icon></div>
+          <div class="w-icon" @click=${() => this.moreInfo(c.entity)}><ha-icon .icon=${v.icon}></ha-icon></div>
           <div class="now">
             <div class="line">
               <div class="t" @click=${() => this.moreInfo(c.entity)}>${v.temp}</div>
@@ -325,15 +323,15 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           <div class="cond">
             <b>${v.condition}</b>${v.humidity ? html`<span>${v.humidity}</span>` : nothing}${v.wind ? html`<span>${v.wind}</span>` : nothing}
           </div>
-          <div class="seg" role="group" aria-label="Show">
-            ${PANELS.map(
-              (p) => html`<button aria-label=${p.label} aria-pressed=${this.panel === p.key ? "true" : "false"} @click=${() => this.show(p.key)}>
-                <ha-icon .icon=${p.icon}></ha-icon>
-              </button>`,
-            )}
-          </div>
         </div>
         ${v.outlook ? html`<div class="outlook" style="--tone: var(--tone-${v.outlook.tone})">${v.outlook.text}</div>` : nothing}
+        <div class="tabs" role="tablist">
+          ${PANELS.map(
+            (p) => html`<button role="tab" aria-selected=${this.panel === p.key ? "true" : "false"} @click=${() => this.show(p.key)}>
+              <ha-icon .icon=${p.icon}></ha-icon>${p.label}
+            </button>`,
+          )}
+        </div>
         ${this.panel === "days" ? this.days(v) : this.panel === "rain" ? this.hours(v) : this.radar()}
       </ha-card>
     `;
