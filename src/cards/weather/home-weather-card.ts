@@ -53,7 +53,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         cursor: pointer;
       }
       .now .t {
-        font-size: 28px;
+        font-size: 34px;
         font-weight: 300;
         line-height: 1.05;
       }
@@ -75,7 +75,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       /* Your own reading, small and tinted so it reads as a pair with the forecast */
       .local {
         text-align: center;
-        margin-top: 3px;
+        margin-top: 4px;
         color: color-mix(in srgb, var(--tone-info) 45%, var(--primary-text-color));
         cursor: pointer;
       }
