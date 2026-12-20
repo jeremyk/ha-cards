@@ -194,6 +194,7 @@ describe("space-card rolling energy", () => {
     const asked: Array<Record<string, unknown>> = [];
     hass.callWS = async <T,>(msg: Record<string, unknown>) => {
       asked.push(msg);
+      if (msg.statistic_id === "sensor.plug_total") return { change: 1.6 } as T;
       return { change: (msg.rolling_window as { duration: { days: number } }).duration.days === 7 ? 2.34 : 11.6 } as T;
     };
     const card = document.createElement("space-card") as SpaceCard;
@@ -201,7 +202,10 @@ describe("space-card rolling energy", () => {
       type: "custom:space-card",
       energy: {
         columns: ["24 h", "7 days", "30 days"],
-        rows: [{ name: "Heater", values: ["sensor.heater_24h", { entity: "sensor.heater_total", days: 7 }, { entity: "sensor.heater_total", days: 30 }] }],
+        rows: [
+          { name: "Heater", values: ["sensor.heater_24h", { entity: "sensor.heater_total", days: 7 }, { entity: "sensor.heater_total", days: 30 }] },
+          { name: "Rest of circuit", values: ["sensor.heater_24h", { entity: "sensor.heater_total", days: 7, minus: "sensor.plug_total" }, { entity: "sensor.heater_total", days: 30, minus: "sensor.plug_total" }] },
+        ],
       },
     });
     card.hass = hass;
@@ -210,7 +214,7 @@ describe("space-card rolling energy", () => {
     await new Promise((r) => setTimeout(r, 0));
     await card.updateComplete;
     const cells = [...card.shadowRoot!.querySelectorAll("td")].map((td) => td.textContent!.trim());
-    expect(cells).toEqual(["Heater", "0.4", "2.3", "12"]);
+    expect(cells).toEqual(["Heater", "0.4", "2.3", "12", "Rest of circuit", "0.4", "0.7", "10"]);
     expect(asked[0]).toEqual({ type: "recorder/statistic_during_period", statistic_id: "sensor.heater_total", rolling_window: { duration: { days: 7 } }, types: ["change"] });
   });
 });

@@ -116,7 +116,7 @@ const energyText = (n: number | null) => (n === null ? "–" : Math.abs(n) < 10 
 /** Rolling totals fetched from long-term statistics, by `rollingKey`. */
 export type RollingTotals = ReadonlyMap<string, number | null>;
 
-export const rollingKey = (r: RollingSpec) => `${r.entity}|${r.days}`;
+export const rollingKey = (r: RollingSpec) => `${r.entity}|${r.days}|${r.minus ?? ""}`;
 
 /** The rolling totals an energy table needs. */
 export const rollingSpecs = (e: EnergySpec | undefined): RollingSpec[] =>

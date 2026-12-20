@@ -48,6 +48,8 @@ export interface SettingSpec {
 export interface RollingSpec {
   entity: string;
   days: number;
+  /** Another meter to subtract over the same window, e.g. a plug-metered load on a metered circuit. */
+  minus?: string;
 }
 
 /** Energy by device and period: one row per device, one value per column (an entity or a rolling total). */
