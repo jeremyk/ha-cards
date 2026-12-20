@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { HomeWeatherCard } from "../src/cards/weather/home-weather-card";
-import { dominantCondition, outlook, weatherView, type Forecast } from "../src/cards/weather/model";
+import { chartGeometry, dominantCondition, outlook, smoothPath, weatherView, type Forecast } from "../src/cards/weather/model";
 import { StateReader } from "../src/lib/hass";
 import { NOW, entity, fakeHass } from "./fixtures";
 
@@ -69,10 +69,10 @@ describe("weather view", () => {
     const v = weatherView(new StateReader(STATES, NOW), { type: "custom:home-weather-card", entity: "weather.home", local: { entity: "sensor.outside", label: "4606" }, alerts: "sensor.nws_alerts" }, TONIGHT, DAILY, new Date("2026-12-19T19:00:00-08:00"));
     expect(v).toMatchObject({ temp: "42°", condition: "Cloudy", humidity: "Humidity 89%", wind: "Wind 9 mph S", sun: "7:56a · 4:20p", local: { value: "43°", label: "4606" } });
     expect(v.alerts).toEqual([{ text: "Wind Advisory · until 4:00p", url: "https://alerts.weather.gov/x" }]);
-    expect(v.days.map((d) => [d.label, d.high, d.low, d.rain])).toEqual([
-      ["Today", "42°", "41°", ""],
-      ["Sun", "41°", "36°", ".96″"],
-      ["Mon", "40°", "34°", ".06″"],
+    expect(v.days.map((d) => [d.label, d.high, d.low, d.rainText])).toEqual([
+      ["Today", 42, 41, ""],
+      ["Sun", 41, 36, ".96″"],
+      ["Mon", 40, 34, ".06″"],
     ]);
     expect(v.hours.map((h) => h.label)).toEqual(["7p", "8p", "9p", "10p", "11p", "12a", "1a", "2a"]);
   });
@@ -105,11 +105,29 @@ describe("home-weather-card", () => {
     await card.updateComplete;
     expect(subs.map((s) => s.forecast_type).sort()).toEqual(["daily", "hourly"]);
     const root = card.shadowRoot!;
-    expect(root.querySelectorAll(".days > div")).toHaveLength(3);
+    expect(root.querySelectorAll(".fc-head > div")).toHaveLength(3);
+    expect(root.querySelectorAll(".pt.hi")).toHaveLength(3);
     expect(root.querySelector(".outlook")!.textContent).toContain("then rain");
     [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.includes("Radar"))!.click();
     await card.updateComplete;
-    expect(root.querySelector(".days")).toBeNull();
+    expect(root.querySelector(".fc")).toBeNull();
     expect(root.querySelector<HTMLImageElement>("img.radar")!.src).toContain("radar.weather.gov/ridge/standard/KATX_loop.gif");
+  });
+});
+
+describe("forecast chart geometry", () => {
+  it("puts highs above lows on one scale and scales rain bars", () => {
+    const g = chartGeometry(
+      [
+        { label: "Today", icon: "", high: 42, low: 41, rain: 0, rainText: "" },
+        { label: "Sun", icon: "", high: 41, low: 36, rain: 0.96, rainText: ".96″" },
+      ],
+      "in",
+    );
+    expect(g.high[0]![1]).toBeLessThan(g.low[0]![1]);
+    expect(g.high.map((p) => p![0])).toEqual([50, 150]);
+    expect(g.bars).toEqual([0, 1]);
+    expect(smoothPath(g.high)).toMatch(/^M50,[\d.]+ C100,/);
+    expect(smoothPath([null, [50, 10], null])).toBe("");
   });
 });

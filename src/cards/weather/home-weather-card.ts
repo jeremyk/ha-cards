@@ -1,12 +1,12 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
 import { baseStyles, componentStyles } from "../../lib/styles";
-import { weatherView, type Forecast, type WeatherConfig, type WeatherView } from "./model";
+import { chartGeometry, deg, smoothPath, weatherView, type ChartColumn, type Forecast, type WeatherConfig } from "./model";
 
-type Panel = "days" | "rain" | "radar";
+type Panel = "days" | "hours" | "radar";
 const PANELS: Array<{ key: Panel; icon: string; label: string }> = [
   { key: "days", icon: "mdi:calendar-week", label: "Days" },
-  { key: "rain", icon: "mdi:umbrella", label: "Rain" },
+  { key: "hours", icon: "mdi:clock-outline", label: "Hours" },
   { key: "radar", icon: "mdi:radar", label: "Radar" },
 ];
 
@@ -141,69 +141,81 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         color: var(--tone);
         background: color-mix(in srgb, var(--tone) 13%, transparent);
       }
-      .days {
-        display: grid;
-        grid-template-columns: repeat(var(--days), 1fr);
-        text-align: center;
+      .fc {
         margin-top: 6px;
       }
-      .days > div {
-        font-size: 12px;
-        color: var(--secondary-text-color);
-        padding: 4px 0;
-        --mdc-icon-size: 22px;
-      }
-      .days .ic {
-        display: flex;
-        justify-content: center;
-        margin: 3px 0;
-        color: var(--primary-text-color);
-      }
-      .days b {
-        display: block;
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--primary-text-color);
-      }
-      .days .p {
-        min-height: 14px;
-        font-size: 11px;
-        color: var(--tone-info);
-      }
-      .hours {
+      .fc-head,
+      .fc-rain {
         display: grid;
-        grid-template-columns: repeat(var(--hours), 1fr);
-        gap: 4px;
-        margin-top: 10px;
+        grid-template-columns: repeat(var(--n), 1fr);
         text-align: center;
       }
-      .hours .bar {
-        height: 64px;
+      .fc-head > div {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 22px;
+      }
+      .fc-head .ic {
+        display: flex;
+        justify-content: center;
+        margin: 2px 0 0;
+        color: var(--primary-text-color);
+      }
+      .fc-plot {
+        position: relative;
+        height: 100px;
+      }
+      .fc-plot svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .fc-plot path {
+        fill: none;
+        stroke-width: 2;
+        vector-effect: non-scaling-stroke;
+        stroke-linecap: round;
+      }
+      .fc-plot path.hi {
+        stroke: var(--tone-warning);
+      }
+      .fc-plot path.lo {
+        stroke: var(--tone-info);
+      }
+      .pt {
+        position: absolute;
+        transform: translate(-50%, -125%);
+        font-size: 12.5px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .pt.lo {
+        transform: translate(-50%, 25%);
+        font-weight: 400;
+        color: var(--secondary-text-color);
+      }
+      .fc-rain {
+        align-items: end;
+        border-top: 1px solid var(--faint-line);
+        padding-top: 2px;
+      }
+      .fc-rain > div {
+        height: 42px;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
         align-items: center;
         font-size: 10.5px;
-        color: var(--secondary-text-color);
+        color: var(--tone-info);
       }
-      .hours .bar i {
+      .fc-rain i {
         display: block;
-        width: 70%;
+        width: 58%;
         margin-top: 2px;
         border-radius: 3px 3px 0 0;
-        background: var(--tone-info);
-      }
-      .hours .lbl {
-        font-size: 11px;
-        color: var(--secondary-text-color);
-        border-top: 1px solid var(--faint-line);
-        padding-top: 3px;
-      }
-      .hours .lbl b {
-        display: block;
-        font-weight: 400;
-        font-size: 12px;
-        color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--tone-info) 75%, transparent);
       }
       .cap {
         display: flex;
@@ -326,28 +338,36 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
             </button>`,
           )}
         </div>
-        ${this.panel === "days" ? this.days(v) : this.panel === "rain" ? this.hours(v) : this.radar()}
+        ${this.panel === "radar" ? this.radar() : this.chart(this.panel === "days" ? v.days : v.hours, v.unit)}
       </ha-card>
     `;
   }
 
-  private days(v: WeatherView): TemplateResult {
-    return html`<div class="days" style="--days: ${Math.max(1, v.days.length)}">
-      ${v.days.map((d) => html`<div>${d.label}<div class="ic"><ha-icon .icon=${d.icon}></ha-icon></div><b>${d.high}</b>${d.low}<div class="p">${d.rain}</div></div>`)}
-    </div>`;
-  }
-
-  private hours(v: WeatherView): TemplateResult {
+  /** Columns of label and icon, temperature lines with values, rain bars underneath. */
+  private chart(cols: ChartColumn[], unit: string): TemplateResult {
+    if (!cols.length) return html`<div class="cap"><span>Forecast loading…</span></div>`;
+    const g = chartGeometry(cols, unit);
+    const n = cols.length;
+    const label = (p: [number, number] | null, t: number | null, cls: string) =>
+      p ? html`<span class="pt ${cls}" style="left: ${p[0] / n}%; top: ${p[1]}%">${deg(t)}</span>` : nothing;
     return html`
-      <div class="hours" style="--hours: ${Math.max(1, v.hours.length)}">
-        ${v.hours.map(
-          (h) => html`<div>
-            <div class="bar">${h.amountText}<i style="height: ${h.amount > 0 ? Math.max(2, (h.amount / v.hourMax) * 48) : 0}px"></i></div>
-            <div class="lbl"><b>${h.temp}</b>${h.label}</div>
-          </div>`,
-        )}
+      <div class="fc" style="--n: ${n}">
+        <div class="fc-head">${cols.map((c) => html`<div>${c.label}<div class="ic"><ha-icon .icon=${c.icon}></ha-icon></div></div>`)}</div>
+        <div class="fc-plot">
+          <svg viewBox="0 0 ${n * 100} 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="hi" d=${smoothPath(g.high)}></path>
+            <path class="lo" d=${smoothPath(g.low)}></path>
+          </svg>
+          ${cols.map((c, i) => label(g.high[i], c.high, "hi"))} ${cols.map((c, i) => label(g.low[i], c.low, "lo"))}
+        </div>
+        <div class="fc-rain">
+          ${cols.map(
+            (c, i) => html`<div>
+              <span>${c.rainText}</span><i style="height: ${g.bars[i] > 0 ? Math.max(2, g.bars[i] * 26) : 0}px"></i>
+            </div>`,
+          )}
+        </div>
       </div>
-      <div class="cap"><span>Rain per hour${v.unit === "mm" ? ", mm" : ", inches"}</span><span>Forecast</span></div>
     `;
   }
 

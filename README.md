@@ -219,8 +219,8 @@ A hero reading with `show_unit: false` drops its unit ("31.4" over "kWh today").
 
 The weather entity's conditions, your own outdoor sensor beside them, a line
 about the next 24 hours ("Dry until about 8 am, then rain · .96″ · wind to
-24 mph"), any NWS alerts, and a toggle between the next days, rain per hour
-for the next `hours`, and the NWS radar loop for `radar_station`. Forecasts
+24 mph"), any NWS alerts, and tabs for the next days and the next `hours` (a chart of
+temperature lines over rain bars) and the NWS radar loop for `radar_station`. Forecasts
 come from the entity's own forecast subscription.
 
 ```yaml

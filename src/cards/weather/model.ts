@@ -141,19 +141,15 @@ export function outlook(hourly: Forecast[], opts: { unit: string; windWarn: numb
   return { text: parts.join(" · "), tone: snowHours.length || gust >= opts.windWarn ? "warning" : "info" };
 }
 
-export interface DayView {
+/** One column of the forecast chart: a day (high and low) or an hour (one temperature). */
+export interface ChartColumn {
   label: string;
   icon: string;
-  high: string;
-  low: string;
-  rain: string;
-}
-
-export interface HourView {
-  label: string;
-  temp: string;
-  amount: number;
-  amountText: string;
+  high: number | null;
+  /** Null for hours, which have one temperature. */
+  low: number | null;
+  rain: number;
+  rainText: string;
 }
 
 export interface AlertView {
@@ -171,14 +167,12 @@ export interface WeatherView {
   local: { value: string; label: string } | null;
   outlook: Outlook | null;
   alerts: AlertView[];
-  days: DayView[];
-  hours: HourView[];
-  /** Largest hourly amount, for scaling the bars (at least a light-rain hour). */
-  hourMax: number;
+  days: ChartColumn[];
+  hours: ChartColumn[];
   unit: string;
 }
 
-const deg = (n: number | null | undefined) => (n === null || n === undefined ? "–" : `${Math.round(n)}°`);
+export const deg = (n: number | null | undefined) => (n === null || n === undefined ? "–" : `${Math.round(n)}°`);
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 function alertViews(r: StateReader, entity: string | undefined): AlertView[] {
@@ -204,16 +198,18 @@ export function weatherView(r: StateReader, c: WeatherConfig, hourly: Forecast[]
   const nextHours = hourly.slice(0, c.hours ?? 8);
   const localTemp = c.local ? r.num(c.local.entity) : null;
 
-  const days = daily.slice(0, c.days ?? 6).map((d, i) => {
+  const rainText = (n: number | undefined, min: number) => ((n ?? 0) >= min ? amountText(n!, unit) : "");
+  const days = daily.slice(0, c.days ?? 6).map((d, i): ChartColumn => {
     const date = new Date(d.datetime);
     const today = sameDay(date, now);
     return {
       label: today ? "Today" : date.toLocaleDateString("en-US", { weekday: "short" }),
       // Today's icon says what the next few hours hold
       icon: conditionIcon(i === 0 && today ? (dominantCondition(nextHours) ?? d.condition) : d.condition),
-      high: deg(d.temperature),
-      low: deg(d.templow),
-      rain: (d.precipitation ?? 0) >= 0.01 ? amountText(d.precipitation!, unit) : "",
+      high: d.temperature ?? null,
+      low: d.templow ?? null,
+      rain: d.precipitation ?? 0,
+      rainText: rainText(d.precipitation, 0.01),
     };
   });
 
@@ -228,13 +224,64 @@ export function weatherView(r: StateReader, c: WeatherConfig, hourly: Forecast[]
     outlook: outlook(hourly, { unit, windWarn: c.wind_warn ?? 20, windUnit }),
     alerts: alertViews(r, c.alerts),
     days,
-    hours: nextHours.map((h) => ({
-      label: hourShort(h.datetime),
-      temp: deg(h.temperature),
-      amount: h.precipitation ?? 0,
-      amountText: (h.precipitation ?? 0) >= TRACE ? amountText(h.precipitation!, unit) : "",
-    })),
-    hourMax: Math.max(unit === "mm" ? 2.5 : 0.1, ...nextHours.map((h) => h.precipitation ?? 0)),
+    hours: nextHours.map(
+      (h): ChartColumn => ({
+        label: hourShort(h.datetime),
+        icon: conditionIcon(h.condition),
+        high: h.temperature ?? null,
+        low: null,
+        rain: h.precipitation ?? 0,
+        rainText: rainText(h.precipitation, TRACE),
+      }),
+    ),
     unit,
   };
+}
+
+export interface ChartGeometry {
+  /** Points as [x, y] in a 100-wide box per column and 0–100 tall, y down. */
+  high: Array<[number, number] | null>;
+  low: Array<[number, number] | null>;
+  /** Bar heights as a share of the tallest allowed, 0–1. */
+  bars: number[];
+}
+
+/** Where the temperature lines and rain bars go; temperatures share one scale. */
+export function chartGeometry(cols: ChartColumn[], unit: string): ChartGeometry {
+  const temps = cols.flatMap((c) => [c.high, c.low]).filter((t): t is number => t !== null);
+  const min = Math.min(...temps);
+  const max = Math.max(...temps);
+  const span = Math.max(max - min, 4);
+  const mid = (max + min) / 2;
+  // Leave room above the highs and below the lows for their labels
+  const y = (t: number) => 78 - ((t - (mid - span / 2)) / span) * 46;
+  const point = (t: number | null, i: number): [number, number] | null => (t === null ? null : [i * 100 + 50, y(t)]);
+  const rainMax = Math.max(unit === "mm" ? 2.5 : 0.1, ...cols.map((c) => c.rain));
+  return {
+    high: cols.map((c, i) => point(c.high, i)),
+    low: cols.map((c, i) => point(c.low, i)),
+    bars: cols.map((c) => (c.rain > 0 ? c.rain / rainMax : 0)),
+  };
+}
+
+/** A smooth SVG path through the points (gaps break the line). */
+export function smoothPath(points: Array<[number, number] | null>): string {
+  const runs: Array<Array<[number, number]>> = [[]];
+  for (const p of points) {
+    if (p) runs[runs.length - 1].push(p);
+    else if (runs[runs.length - 1].length) runs.push([]);
+  }
+  return runs
+    .filter((r) => r.length > 1)
+    .map((r) => {
+      let d = `M${r[0][0]},${r[0][1].toFixed(1)}`;
+      for (let i = 1; i < r.length; i++) {
+        const [x0, y0] = r[i - 1];
+        const [x1, y1] = r[i];
+        const cx = (x0 + x1) / 2;
+        d += ` C${cx},${y0.toFixed(1)} ${cx},${y1.toFixed(1)} ${x1},${y1.toFixed(1)}`;
+      }
+      return d;
+    })
+    .join(" ");
 }
