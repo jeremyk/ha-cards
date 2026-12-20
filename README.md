@@ -224,7 +224,9 @@ A hero reading with `show_unit: false` drops its unit ("31.4" over "kWh today").
 The weather entity's conditions, your own outdoor sensor beside them, a line
 about the next 24 hours ("Dry until about 8 am, then rain · .96″ · wind to
 24 mph"), any NWS alerts, and tabs for the next days and the next `hours` (a chart of
-temperature lines over rain bars) and the NWS radar loop for `radar_station`. Forecasts
+temperature lines over rain bars) and a radar map: NOAA's 1 km radar for the
+last hour over a dark map, centred on the home zone, `radar_miles` to each
+edge (pinch or −/+ to zoom). Forecasts
 come from the entity's own forecast subscription.
 
 ```yaml
@@ -232,7 +234,7 @@ type: custom:home-weather-card
 entity: weather.forecast_home
 local: { entity: sensor.outside_temperature, label: "4606" }
 alerts: sensor.nws_alerts        # NWS Alerts integration (optional)
-radar_station: KATX              # default
+radar_miles: 30                  # default
 hours: 8                         # default
 days: 6                          # default
 wind_warn: 20                    # mention wind at or above this (default 20)
