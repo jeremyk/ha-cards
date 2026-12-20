@@ -102,7 +102,7 @@ export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView 
   let mode: ZoneMode;
   let headline: string;
   let tone: Tone;
-  if (hvac === undefined) [mode, headline, tone] = ["offline", "Thermostat offline", "danger"];
+  if (hvac === undefined) [mode, headline, tone] = ["offline", c.offline_text ?? "Thermostat offline", c.offline_text ? "neutral" : "danger"];
   else if (hvac === "off") [mode, headline, tone] = ["off", "Off", "neutral"];
   else if (c.heating) [mode, headline, tone] = r.isOn(c.heating) ? ACTIONS.heating : ACTIONS.idle;
   else if (action && ACTIONS[action]) [mode, headline, tone] = ACTIONS[action];

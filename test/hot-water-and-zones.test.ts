@@ -160,6 +160,27 @@ describe("cards", () => {
     expect(rows[1]).toMatch(/Garage Heat · fan medium 66° − 62.5° \+/);
   });
 
+  it("climate-zones-card shows an expected outage in grey with its own text", async () => {
+    const config = {
+      zones: [
+        { name: "Loft", climate: "climate.ac_loft", offline_text: "Breaker off" },
+        { name: "Bedroom", climate: "climate.ac_mbr" },
+      ],
+    };
+    const states = statesOf({
+      "climate.ac_loft": { state: "unavailable", attributes: {} },
+      "climate.ac_mbr": { state: "unavailable", attributes: {} },
+    });
+    const { root } = await mount<ClimateZonesCard>("climate-zones-card", config, states);
+    const rows = [...root.querySelectorAll(".list-row")];
+    const textOf = (r: Element) => r.textContent!.replace(/\s+/g, " ").trim();
+    expect(textOf(rows[0])).toMatch(/^Loft Breaker off –$/);
+    expect(textOf(rows[1])).toMatch(/^Bedroom Thermostat offline –$/);
+    expect(rows[0].outerHTML).not.toContain("danger");
+    expect(rows[1].outerHTML).toContain("danger");
+    expect(rows[0].querySelector('[aria-label="Raise"]')).toBeNull();
+  });
+
   it("climate-zones-card sends one target per zone after quick presses", async () => {
     vi.useFakeTimers();
     const { card, calls, root } = await mount<ClimateZonesCard>("climate-zones-card", zonesConfig, statesOf(ZONES));

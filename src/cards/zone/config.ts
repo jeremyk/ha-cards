@@ -26,6 +26,11 @@ export interface ZoneConfig extends CardConfig, ExtrasConfig {
   heating?: string;
   /** Header icon. */
   icon?: string;
+  /**
+   * Status shown in grey, in place of a red "Thermostat offline", when the unit is
+   * unavailable on purpose (e.g. "Breaker off" for a mini split shut off for winter).
+   */
+  offline_text?: string;
   /** Mode buttons, e.g. [off, heat, cool, fan_only, dry]; `true` = every mode the unit offers. */
   hvac_modes?: string[] | true;
   /** Fan speed buttons, e.g. [auto, low, medium, high]; `true` = every speed the unit offers. */

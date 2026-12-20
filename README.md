@@ -115,9 +115,18 @@ zones:
     icon: mdi:garage
 ```
 
-Each zone takes the same `climate`, `room`, `demand`, `heating` and `icon` keys
-as the single-zone card. Off zones show no stepper; tapping a row opens the
-thermostat.
+Each zone takes the same `climate`, `room`, `demand`, `heating`, `icon` and
+`offline_text` keys as the single-zone card. Off zones show no stepper; tapping
+a row opens the thermostat.
+
+A unit that's unavailable shows a red "Thermostat offline". For one you power
+off on purpose, set `offline_text` and that text shows in grey instead:
+
+```yaml
+  - name: Loft
+    climate: climate.ac_loft
+    offline_text: Breaker off
+```
 
 ## Hot water card
 
