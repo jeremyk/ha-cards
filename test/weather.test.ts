@@ -116,6 +116,7 @@ describe("home-weather-card", () => {
     const frames = root.querySelectorAll<HTMLImageElement>("img.frame");
     expect(frames).toHaveLength(7);
     expect(frames[0].src).toContain("mapservices.weather.noaa.gov");
+    expect(frames[0].src).toContain("interpolation=RSP_BilinearInterpolation");
     expect(root.querySelector(".cap")!.textContent).toContain("30 mi");
     root.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.click();
     await card.updateComplete;

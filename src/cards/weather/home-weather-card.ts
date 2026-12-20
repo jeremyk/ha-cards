@@ -532,6 +532,8 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         format: "png",
         transparent: "true",
         time: `${t - 600_000},${t}`,
+        // The radar is 1 km per pixel; smooth it rather than enlarging hard-edged squares
+        interpolation: "RSP_BilinearInterpolation",
         f: "image",
       })}`;
     const clock = (t: number) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", "a").replace(" PM", "p");
