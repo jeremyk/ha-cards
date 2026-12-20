@@ -70,11 +70,12 @@ describe("weather view", () => {
     expect(v).toMatchObject({ temp: "42°", condition: "Cloudy", humidity: "Humidity 89%", wind: "Wind 9 mph S", sun: "7:56a · 4:20p", local: { value: "43°", label: "4606" } });
     expect(v.alerts).toEqual([{ text: "Wind Advisory · until 4:00p", url: "https://alerts.weather.gov/x" }]);
     expect(v.days.map((d) => [d.label, d.high, d.low, d.rainText])).toEqual([
-      ["Today", 42, 41, ""],
+      ["Today", 42, 41, ".00″"],
       ["Sun", 41, 36, ".96″"],
       ["Mon", 40, 34, ".06″"],
     ]);
     expect(v.hours.map((h) => h.label)).toEqual(["7p", "8p", "9p", "10p", "11p", "12a", "1a", "2a"]);
+    expect(v.hours.map((h) => [h.rainText, h.dry])[0]).toEqual([".00″", true]);
   });
 });
 
@@ -119,8 +120,8 @@ describe("forecast chart geometry", () => {
   it("puts highs above lows on one scale and scales rain bars", () => {
     const g = chartGeometry(
       [
-        { label: "Today", icon: "", high: 42, low: 41, rain: 0, rainText: "" },
-        { label: "Sun", icon: "", high: 41, low: 36, rain: 0.96, rainText: ".96″" },
+        { label: "Today", icon: "", high: 42, low: 41, rain: 0, rainText: ".00″", dry: true },
+        { label: "Sun", icon: "", high: 41, low: 36, rain: 0.96, rainText: ".96″", dry: false },
       ],
       "in",
     );

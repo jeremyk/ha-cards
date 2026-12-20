@@ -212,6 +212,10 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         font-size: 10.5px;
         color: var(--tone-info);
       }
+      .fc-rain > div.dry {
+        color: var(--secondary-text-color);
+        opacity: 0.55;
+      }
       .cap {
         display: flex;
         justify-content: space-between;
@@ -360,7 +364,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           </svg>
           ${cols.map((c, i) => label(g.high[i], c.high, "hi"))} ${cols.map((c, i) => label(g.low[i], c.low, "lo"))}
         </div>
-        <div class="fc-rain">${cols.map((c) => html`<div>${c.rainText}</div>`)}</div>
+        <div class="fc-rain">${cols.map((c) => html`<div class=${c.dry ? "dry" : ""}>${c.rainText}</div>`)}</div>
       </div>
     `;
   }

@@ -149,7 +149,9 @@ export interface ChartColumn {
   /** Null for hours, which have one temperature. */
   low: number | null;
   rain: number;
+  /** ".25″", or ".00″" when dry so an all-dry row still reads as rain totals. */
   rainText: string;
+  dry: boolean;
 }
 
 export interface AlertView {
@@ -198,7 +200,7 @@ export function weatherView(r: StateReader, c: WeatherConfig, hourly: Forecast[]
   const nextHours = hourly.slice(0, c.hours ?? 8);
   const localTemp = c.local ? r.num(c.local.entity) : null;
 
-  const rainText = (n: number | undefined, min: number) => ((n ?? 0) >= min ? amountText(n!, unit) : "");
+  const rainText = (n: number | undefined, min: number) => amountText((n ?? 0) >= min ? n! : 0, unit);
   const days = daily.slice(0, c.days ?? 6).map((d, i): ChartColumn => {
     const date = new Date(d.datetime);
     const today = sameDay(date, now);
@@ -210,6 +212,7 @@ export function weatherView(r: StateReader, c: WeatherConfig, hourly: Forecast[]
       low: d.templow ?? null,
       rain: d.precipitation ?? 0,
       rainText: rainText(d.precipitation, 0.01),
+      dry: (d.precipitation ?? 0) < 0.01,
     };
   });
 
@@ -232,6 +235,7 @@ export function weatherView(r: StateReader, c: WeatherConfig, hourly: Forecast[]
         low: null,
         rain: h.precipitation ?? 0,
         rainText: rainText(h.precipitation, TRACE),
+        dry: (h.precipitation ?? 0) < TRACE,
       }),
     ),
     unit,
