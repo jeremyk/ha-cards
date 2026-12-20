@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { HomeWeatherCard } from "../src/cards/weather/home-weather-card";
-import { chartGeometry, dominantCondition, outlook, smoothPath, weatherView, type Forecast } from "../src/cards/weather/model";
+import { chartGeometry, dominantCondition, outlook, radarGeometry, radarTimes, smoothPath, weatherView, type Forecast } from "../src/cards/weather/model";
 import { StateReader } from "../src/lib/hass";
 import { NOW, entity, fakeHass } from "./fixtures";
 
@@ -55,6 +55,7 @@ describe("weather outlook", () => {
 const STATES = statesOf({
   "weather.home": { state: "cloudy", attributes: { temperature: 42, humidity: 89, wind_speed: 8.95, wind_bearing: 166, precipitation_unit: "in", wind_speed_unit: "mph" } },
   "sensor.outside": { state: "43.4", attributes: { unit_of_measurement: "°F" } },
+  "zone.home": { state: "0", attributes: { latitude: 47.5614, longitude: -122.2792 } },
   "sun.sun": { state: "below_horizon", attributes: { next_rising: "2026-12-20T15:56:00Z", next_setting: "2026-12-21T00:20:00Z" } },
   "sensor.nws_alerts": { state: "1", attributes: { Alerts: [{ Event: "Wind Advisory", Ends: "2026-12-20T16:00:00-08:00", URL: "https://alerts.weather.gov/x" }] } },
 });
@@ -70,11 +71,12 @@ describe("weather view", () => {
     expect(v).toMatchObject({ temp: "42°", condition: "Cloudy", humidity: "Humidity 89%", wind: "Wind 9 mph S", sun: "7:56a · 4:20p", local: { value: "43°", label: "4606" } });
     expect(v.alerts).toEqual([{ text: "Wind Advisory · until 4:00p", url: "https://alerts.weather.gov/x" }]);
     expect(v.days.map((d) => [d.label, d.high, d.low, d.rainText])).toEqual([
-      ["Today", 42, 41, ""],
+      ["Today", 42, 41, ".00″"],
       ["Sun", 41, 36, ".96″"],
       ["Mon", 40, 34, ".06″"],
     ]);
     expect(v.hours.map((h) => h.label)).toEqual(["7p", "8p", "9p", "10p", "11p", "12a", "1a", "2a"]);
+    expect(v.hours.map((h) => [h.rainText, h.dry])[0]).toEqual([".00″", true]);
   });
 });
 
@@ -96,7 +98,7 @@ describe("home-weather-card", () => {
         return async () => undefined;
       },
     };
-    const card = document.createElement("home-weather-card") as HomeWeatherCard;
+    const card = document.createElement("home-weather-card") as unknown as HomeWeatherCard;
     card.setConfig({ type: "custom:home-weather-card", entity: "weather.home" });
     card.hass = hass;
     document.body.appendChild(card);
@@ -111,7 +113,13 @@ describe("home-weather-card", () => {
     [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.includes("Radar"))!.click();
     await card.updateComplete;
     expect(root.querySelector(".fc")).toBeNull();
-    expect(root.querySelector<HTMLImageElement>("img.radar")!.src).toContain("radar.weather.gov/ridge/standard/KATX_loop.gif");
+    const frames = root.querySelectorAll<HTMLImageElement>("img.frame");
+    expect(frames).toHaveLength(7);
+    expect(frames[0].src).toContain("mapservices.weather.noaa.gov");
+    expect(root.querySelector(".cap")!.textContent).toContain("30 mi");
+    root.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.click();
+    await card.updateComplete;
+    expect(root.querySelector(".cap")!.textContent).toContain("20 mi");
   });
 });
 
@@ -119,8 +127,8 @@ describe("forecast chart geometry", () => {
   it("puts highs above lows on one scale and scales rain bars", () => {
     const g = chartGeometry(
       [
-        { label: "Today", icon: "", high: 42, low: 41, rain: 0, rainText: "" },
-        { label: "Sun", icon: "", high: 41, low: 36, rain: 0.96, rainText: ".96″" },
+        { label: "Today", icon: "", high: 42, low: 41, rain: 0, rainText: ".00″", dry: true },
+        { label: "Sun", icon: "", high: 41, low: 36, rain: 0.96, rainText: ".96″", dry: false },
       ],
       "in",
     );
@@ -129,5 +137,21 @@ describe("forecast chart geometry", () => {
     expect(g.bars).toEqual([0, 1]);
     expect(smoothPath(g.high)).toMatch(/^M50,[\d.]+ C100,/);
     expect(smoothPath([null, [50, 10], null])).toBe("");
+  });
+});
+
+describe("radar map geometry", () => {
+  it("covers the box with tiles and centres the house", () => {
+    const g = radarGeometry(47.5614, -122.2792, 30);
+    const [x0, y0, x1, y1] = g.bbox;
+    expect(x1 - x0).toBeCloseTo(y1 - y0);
+    // 30 miles each way at this latitude is about 143 km of Mercator metres
+    expect((x1 - x0) / 2 / 1000).toBeCloseTo(71.6, 0);
+    expect(g.zoom).toBe(10);
+    const lefts = g.tiles.map((t) => t.left);
+    const rights = g.tiles.map((t) => t.left + t.size);
+    expect(Math.min(...lefts)).toBeLessThanOrEqual(0);
+    expect(Math.max(...rights)).toBeGreaterThanOrEqual(100);
+    expect(radarTimes(Date.parse("2026-12-20T05:44:00Z")).map((t) => new Date(t).toISOString().slice(11, 16))).toEqual(["04:40", "04:50", "05:00", "05:10", "05:20", "05:30", "05:40"]);
   });
 });

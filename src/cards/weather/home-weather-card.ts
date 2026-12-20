@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
 import { baseStyles, componentStyles } from "../../lib/styles";
-import { chartGeometry, deg, smoothPath, weatherView, type ChartColumn, type Forecast, type WeatherConfig } from "./model";
+import { chartGeometry, deg, radarGeometry, radarTimes, smoothPath, weatherView, type ChartColumn, type Forecast, type WeatherConfig } from "./model";
 
 type Panel = "days" | "hours" | "radar";
 const PANELS: Array<{ key: Panel; icon: string; label: string }> = [
@@ -212,6 +212,10 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         font-size: 10.5px;
         color: var(--tone-info);
       }
+      .fc-rain > div.dry {
+        color: var(--secondary-text-color);
+        opacity: 0.55;
+      }
       .cap {
         display: flex;
         justify-content: space-between;
@@ -219,17 +223,88 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         color: var(--secondary-text-color);
         margin-top: 4px;
       }
-      .radar {
-        display: block;
+      .map {
+        position: relative;
         width: 100%;
+        aspect-ratio: 1;
         margin-top: 10px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1e1e20;
+        /* One finger still scrolls the page; two fingers pinch the map */
+        touch-action: pan-y;
+        user-select: none;
+      }
+      .layers {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 50%;
+      }
+      .map img {
+        position: absolute;
+        display: block;
+        max-width: none;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+      .frame {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.25s;
+      }
+      .frame.on {
+        opacity: 0.8;
+      }
+      .ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 50%;
+        height: 50%;
+        transform: translate(-50%, -50%);
+        border: 1px dashed rgba(255, 255, 255, 0.25);
+        border-radius: 50%;
+      }
+      .home {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 9px;
+        height: 9px;
+        margin: -5px 0 0 -5px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-info) 70%, transparent);
+      }
+      .zoom {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        display: flex;
+        flex-direction: column;
         border-radius: 8px;
-        background: var(--subtle-bg);
-        aspect-ratio: 600 / 550;
-        object-fit: cover;
+        overflow: hidden;
+        background: rgba(20, 20, 22, 0.75);
+      }
+      .zoom button {
+        all: unset;
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #eee;
         cursor: pointer;
-        /* No alt text over the placeholder while it loads or if it can't */
-        color: transparent;
+        --mdc-icon-size: 18px;
+      }
+      .zoom button + button {
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .zoom button:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
       }
     `,
   ];
@@ -238,13 +313,22 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
   protected override tickMs = 5 * 60_000;
 
   private panel: Panel = "days";
+
+  /** Radar map reach, changed by pinch or −/+; null until set from the config. */
+  private radarMiles: number | null = null;
+  private frame = 0;
+  private frameTimer?: ReturnType<typeof setTimeout>;
+  /** Live pinch scale while two fingers are down. */
+  private pinchScale = 1;
+  private pointers = new Map<number, { x: number; y: number }>();
+  private pinchStart = 0;
   private hourly: Forecast[] = [];
   private daily: Forecast[] = [];
   private unsubs: Array<Promise<() => Promise<void>>> = [];
   private subscribedTo: string | null = null;
 
   protected defaultConfig() {
-    return { radar_station: "KATX", hours: 8, days: 6, wind_warn: 20 } as Omit<WeatherConfig, "type">;
+    return { radar_miles: 30, hours: 8, days: 6, wind_warn: 20 } as Omit<WeatherConfig, "type">;
   }
 
   override setConfig(config: Partial<WeatherConfig> & { type: string }): void {
@@ -263,11 +347,8 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.unsubscribe();
-  }
-
-  protected override updated(changed: PropertyValues): void {
-    super.updated(changed);
-    if (this.isConnected && this.hass?.connection && this.config && this.subscribedTo !== this.config.entity) this.subscribe();
+    clearTimeout(this.frameTimer);
+    this.frameTimer = undefined;
   }
 
   private subscribe(): void {
@@ -296,6 +377,58 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
   private show(panel: Panel): void {
     this.panel = panel;
     this.requestUpdate();
+  }
+
+  /** Step through the radar frames while the Radar tab is open, pausing on the latest. */
+  private stepRadar(count: number): void {
+    if (this.frameTimer || this.panel !== "radar" || !this.isConnected) return;
+    this.frameTimer = setTimeout(() => {
+      this.frameTimer = undefined;
+      this.frame = (this.frame + 1) % count;
+      this.requestUpdate();
+    }, this.frame === count - 1 ? 1800 : 600);
+  }
+
+  private zoomTo(miles: number): void {
+    const min = 5;
+    const max = 200;
+    this.radarMiles = Math.round(Math.min(max, Math.max(min, miles)));
+    this.requestUpdate();
+  }
+
+  private onPointerDown(e: PointerEvent): void {
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+  }
+
+  private onPointerMove(e: PointerEvent): void {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2 && this.pinchStart > 0) {
+      const [a, b] = [...this.pointers.values()];
+      this.pinchScale = Math.min(6, Math.max(0.2, Math.hypot(a.x - b.x, a.y - b.y) / this.pinchStart));
+      this.requestUpdate();
+    }
+  }
+
+  private onPointerUp(e: PointerEvent): void {
+    this.pointers.delete(e.pointerId);
+    if (this.pinchStart > 0 && this.pointers.size < 2) {
+      // Spreading fingers zooms in: a smaller reach
+      const scale = this.pinchScale;
+      this.pinchStart = 0;
+      this.pinchScale = 1;
+      if (Math.abs(scale - 1) > 0.05) this.zoomTo(this.miles() / scale);
+      else this.requestUpdate();
+    }
+  }
+
+  private miles(): number {
+    return this.radarMiles ?? this.config!.radar_miles ?? 30;
   }
 
   protected override render(): TemplateResult {
@@ -360,20 +493,79 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           </svg>
           ${cols.map((c, i) => label(g.high[i], c.high, "hi"))} ${cols.map((c, i) => label(g.low[i], c.low, "lo"))}
         </div>
-        <div class="fc-rain">${cols.map((c) => html`<div>${c.rainText}</div>`)}</div>
+        <div class="fc-rain">${cols.map((c) => html`<div class=${c.dry ? "dry" : ""}>${c.rainText}</div>`)}</div>
       </div>
     `;
   }
 
   private radar(): TemplateResult {
-    const station = this.config!.radar_station ?? "KATX";
-    const url = `https://radar.weather.gov/ridge/standard/${station}_loop.gif`;
-    // A new query string every 5 minutes so the loop doesn't go stale in the cache
-    const bust = Math.floor(Date.now() / 300_000);
+    const c = this.config!;
+    const home = this.hass?.states["zone.home"]?.attributes as { latitude?: number; longitude?: number } | undefined;
+    const lat = c.latitude ?? home?.latitude;
+    const lon = c.longitude ?? home?.longitude;
+    if (lat === undefined || lon === undefined) return html`<div class="cap"><span>Set latitude and longitude for the radar</span></div>`;
+    const miles = this.miles();
+    const g = radarGeometry(lat, lon, miles);
+    const times = radarTimes(Date.now());
+    if (this.frame >= times.length) this.frame = times.length - 1;
+    this.stepRadar(times.length);
+    // A tile or frame that fails stays invisible instead of showing a broken-image icon
+    const hidden = (e: Event) => ((e.target as HTMLElement).style.visibility = "hidden");
+    const shown = (e: Event) => ((e.target as HTMLElement).style.visibility = "");
+    const tile = (layer: string) =>
+      g.tiles.map(
+        (t) => html`<img
+          class="tile"
+          style="left: ${t.left}%; top: ${t.top}%; width: ${t.size}%; height: ${t.size}%"
+          src="https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${layer}/MapServer/tile/${g.zoom}/${t.y}/${t.x}"
+          alt=""
+          @load=${shown}
+          @error=${hidden}
+        />`,
+      );
+    const radarUrl = (t: number) =>
+      `https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity_time/ImageServer/exportImage?${new URLSearchParams({
+        bbox: g.bbox.join(","),
+        bboxSR: "3857",
+        imageSR: "3857",
+        size: "720,720",
+        format: "png",
+        transparent: "true",
+        time: `${t - 600_000},${t}`,
+        f: "image",
+      })}`;
+    const clock = (t: number) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", "a").replace(" PM", "p");
+    const latest = this.frame === times.length - 1;
     return html`
-      <img class="radar" src="${url}?t=${bust}" alt="Radar loop, ${station}" @click=${() => window.open(url, "_blank")} />
-      <div class="cap"><span>NWS radar, ${station}, last hour</span><span>Tap to enlarge</span></div>
+      <div
+        class="map"
+        @pointerdown=${(e: PointerEvent) => this.onPointerDown(e)}
+        @pointermove=${(e: PointerEvent) => this.onPointerMove(e)}
+        @pointerup=${(e: PointerEvent) => this.onPointerUp(e)}
+        @pointercancel=${(e: PointerEvent) => this.onPointerUp(e)}
+      >
+        <div class="layers" style="transform: scale(${this.pinchScale})">
+          ${tile("World_Dark_Gray_Base")}
+          ${times.map((t, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${radarUrl(t)} alt="" @load=${shown} @error=${hidden} />`)}
+          ${tile("World_Dark_Gray_Reference")}
+          <div class="ring"></div>
+        </div>
+        <div class="home"></div>
+        <div class="zoom">
+          <button aria-label="Zoom in" @click=${() => this.zoomTo(miles / 1.5)}><ha-icon .icon=${"mdi:plus"}></ha-icon></button>
+          <button aria-label="Zoom out" @click=${() => this.zoomTo(miles * 1.5)}><ha-icon .icon=${"mdi:minus"}></ha-icon></button>
+        </div>
+      </div>
+      <div class="cap">
+        <span>${clock(times[this.frame])}${latest ? " · latest" : ""} · ${miles} mi · ring ${Math.round(miles / 2)} mi</span>
+        <span>NOAA · Esri</span>
+      </div>
     `;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (this.isConnected && this.hass?.connection && this.config && this.subscribedTo !== this.config.entity) this.subscribe();
   }
 }
 
