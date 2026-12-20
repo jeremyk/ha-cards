@@ -11,6 +11,8 @@ new card is mostly layout and entity names.
 | `custom:presence-card` | Who's home and which rooms are occupied, with how long |
 | `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
 | `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
+| `custom:space-card` | A place and what runs in it (garage, van, the house's power): big readings, a one-line verdict, device rows, power bars, settings, energy table |
+| `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear" |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
 corner, and `hide:` with a list of its sections, so the same card can be
@@ -23,6 +25,7 @@ full on one dashboard and slim on another:
 | climate-zones-card | `outdoor` |
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 | presence-card | `people`, `rooms` |
+| space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
 
 ## Install
 
@@ -139,6 +142,14 @@ how long it's been that way, and a control on the right. Row types:
   shown as "Open?", within 4 seconds.
 - **hot-water**: the hot water card as one row (state and return temperature,
   on/off). Takes any hot-water-card key.
+- **status**: something that runs on its own, e.g. a dehumidifier. `active` is
+  the on-while-running sensor, `online` an optional connectivity sensor, and
+  `readings` adds values to the status ("Idle · 3 W", "Off · tank 0%").
+- **climate**: a thermostat's state and target ("Heat to 62.5°") plus `readings`.
+
+A switch row can also take `entities:` to switch several together (all off if
+any is on); give them a `name` to group the status ("Side lights on · shop off").
+`subtitle:` replaces the "On · 3h" text and `tone:` sets the on color.
 
 ```yaml
 type: custom:house-controls-card
@@ -153,6 +164,77 @@ rows:
     reading_label: avg
   - name: Garage door
     entity: cover.garage_door
+```
+
+## Space card
+
+A place and what runs in it. Every section is optional; they show in this
+order: title row (with `aside` on the right), `readings` (up to three, big),
+`verdict`, `bars`, `rows` (the house-controls row types), `settings` (−/+,
+folded until tapped unless `settings_open: true`) and `energy`.
+
+```yaml
+type: custom:space-card
+title: Garage
+aside: { entity: sensor.outside_dew_point, label: Outside dew point }
+readings:
+  - { entity: sensor.garage_humidity, label: Humidity }
+  - { entity: sensor.garage_temperature, label: Temperature }
+verdict:                    # {diff} is the gap in the reading's unit
+  value: sensor.garage_grain_depression
+  against: 0                # an entity or a number
+  above: { text: Drier than outside by {diff}, tone: success }
+  below: { text: Wetter than outside by {diff}, tone: warning }
+rows:
+  - type: status
+    name: Dehumidifier
+    entity: sensor.dehumidifier_power
+    active: binary_sensor.dehumidifier_running
+    readings: [{ entity: sensor.dehumidifier_power }]
+  - { type: climate, name: Mini split, entity: climate.garage_mini_split }
+settings:
+  - { entity: input_number.heat_on_below, label: Heat below }
+energy:
+  columns: [Today, Month]
+  rows:
+    - name: Mini split
+      values: [sensor.mini_split_energy_today, sensor.mini_split_energy_this_month]
+```
+
+`bars` ranks power use, largest first, and folds the rest into "N more" (tap
+to unfold); `other` adds a dimmed remainder such as unmonitored power:
+
+```yaml
+bars:
+  show: 8
+  items:
+    - { entity: sensor.fridge_power, name: Fridge }
+  other: { entity: sensor.balance_power, name: Unmonitored }
+```
+
+A hero reading with `show_unit: false` drops its unit ("31.4" over "kWh today").
+
+## Attention card
+
+One line per item that's true right now, most urgent first, with how long it's
+been (or a timer's time left) on the right. "All clear" when nothing is.
+
+```yaml
+type: custom:attention-card
+items:
+  - name: Leak
+    tone: alert             # alert, warning (default) or info
+    entities:               # the ones that match are named in the line
+      - { entity: binary_sensor.kitchen_sink_leak, name: Kitchen sink }
+  - name: Garage door open
+    entity: cover.garage_door
+    state: [open, opening, closing]   # default "on"; or state_not, above, below
+  - name: HRV boost
+    tone: info
+    entity: sensor.hrv_boost_type
+    state_not: none
+    detail_entity: input_text.hrv_boost_reason
+    timer: timer.hrv_boost
 ```
 
 ## Presence card

@@ -49,7 +49,7 @@ describe("house rows", () => {
 
   it("shows hot water's state with the return temperature while it's on", () => {
     const [ready] = rows({ "switch.hot_water_enable": "on", "sensor.hot_water_pipe_temperature": { state: "104.2", attributes: F } });
-    expect(ready).toMatchObject({ detail: "Ready · 104°", tone: "success", control: { kind: "switch", on: true } });
+    expect(ready).toMatchObject({ detail: "Ready · 104°", tone: "success", control: { kind: "switch", on: true, entities: ["switch.hot_water_enable"] } });
     const [running] = rows({ "switch.hot_water_enable": "on", "switch.hot_water_pump": "on" });
     expect(running).toMatchObject({ detail: "Recirculating · 71°", icon: "mdi:water-sync" });
   });
