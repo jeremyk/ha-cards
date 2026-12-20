@@ -5,8 +5,11 @@ export interface WeatherConfig extends CardConfig {
   entity: string;
   /** Your own outdoor sensor, shown small next to the forecast temperature. */
   local?: { entity: string; label?: string };
-  /** NWS radar site for the radar loop, e.g. KATX (Seattle). */
-  radar_station?: string;
+  /** Radar map reach from the house to each edge, in miles (default 30; pinch or −/+ to change). */
+  radar_miles?: number;
+  /** Map centre (default: the home zone). */
+  latitude?: number;
+  longitude?: number;
   /** NWS Alerts sensor (state = count, attribute Alerts = list). */
   alerts?: string;
   /** Hours in the rain panel (default 8). */
@@ -288,4 +291,56 @@ export function smoothPath(points: Array<[number, number] | null>): string {
       return d;
     })
     .join(" ");
+}
+
+const EARTH = 6378137;
+const WORLD = 2 * Math.PI * EARTH;
+const mercator = (lat: number, lon: number): [number, number] => [
+  (EARTH * lon * Math.PI) / 180,
+  EARTH * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)),
+];
+
+export interface MapTile {
+  x: number;
+  y: number;
+  /** Position and size as percentages of the square map. */
+  left: number;
+  top: number;
+  size: number;
+}
+
+export interface RadarGeometry {
+  /** Web Mercator box: [minX, minY, maxX, maxY] in metres. */
+  bbox: [number, number, number, number];
+  zoom: number;
+  tiles: MapTile[];
+}
+
+/**
+ * A square map `miles` from the centre to each edge, with the basemap tiles that
+ * cover it at a zoom sharp enough for `px` device pixels across.
+ */
+export function radarGeometry(lat: number, lon: number, miles: number, px = 720): RadarGeometry {
+  const [cx, cy] = mercator(lat, lon);
+  // Mercator stretches distances by 1/cos(latitude)
+  const half = (miles * 1609.34) / Math.cos((lat * Math.PI) / 180);
+  const bbox: [number, number, number, number] = [cx - half, cy - half, cx + half, cy + half];
+  const zoom = Math.min(14, Math.max(2, Math.round(Math.log2((px * WORLD) / (256 * 2 * half)))));
+  const tm = WORLD / 2 ** zoom;
+  const x0 = Math.floor((bbox[0] + WORLD / 2) / tm);
+  const x1 = Math.floor((bbox[2] + WORLD / 2) / tm);
+  const y0 = Math.floor((WORLD / 2 - bbox[3]) / tm);
+  const y1 = Math.floor((WORLD / 2 - bbox[1]) / tm);
+  const size = (tm / (2 * half)) * 100;
+  const tiles: MapTile[] = [];
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++)
+      tiles.push({ x, y, size, left: ((x * tm - WORLD / 2 - bbox[0]) / (2 * half)) * 100, top: ((bbox[3] - (WORLD / 2 - y * tm)) / (2 * half)) * 100 });
+  return { bbox, zoom, tiles };
+}
+
+/** Radar frame end times: the last hour, every 10 minutes, oldest first. */
+export function radarTimes(now: number, frames = 7, stepMs = 600_000): number[] {
+  const end = Math.floor(now / stepMs) * stepMs;
+  return Array.from({ length: frames }, (_, i) => end - (frames - 1 - i) * stepMs);
 }
