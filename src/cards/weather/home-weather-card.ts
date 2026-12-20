@@ -163,7 +163,17 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       }
       .fc-plot {
         position: relative;
-        height: 100px;
+        height: 92px;
+        border-bottom: 1px solid var(--faint-line);
+      }
+      /* Rain rises from the axis behind the temperature lines */
+      .fc-plot .bar {
+        position: absolute;
+        bottom: 0;
+        width: calc(100% / var(--n) * 0.5);
+        transform: translateX(-50%);
+        border-radius: 3px 3px 0 0;
+        background: color-mix(in srgb, var(--tone-info) 28%, transparent);
       }
       .fc-plot svg {
         position: absolute;
@@ -196,26 +206,11 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         font-weight: 400;
         color: var(--secondary-text-color);
       }
-      .fc-rain {
-        align-items: end;
-        border-top: 1px solid var(--faint-line);
-        padding-top: 2px;
-      }
       .fc-rain > div {
-        height: 42px;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        align-items: center;
+        min-height: 14px;
+        padding-top: 2px;
         font-size: 10.5px;
         color: var(--tone-info);
-      }
-      .fc-rain i {
-        display: block;
-        width: 58%;
-        margin-top: 2px;
-        border-radius: 3px 3px 0 0;
-        background: color-mix(in srgb, var(--tone-info) 75%, transparent);
       }
       .cap {
         display: flex;
@@ -354,19 +349,18 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       <div class="fc" style="--n: ${n}">
         <div class="fc-head">${cols.map((c) => html`<div>${c.label}<div class="ic"><ha-icon .icon=${c.icon}></ha-icon></div></div>`)}</div>
         <div class="fc-plot">
+          ${cols.map((_, i) =>
+            g.bars[i] > 0
+              ? html`<i class="bar" style="left: ${((i + 0.5) / n) * 100}%; height: ${Math.max(3, g.bars[i] * 70)}%"></i>`
+              : nothing,
+          )}
           <svg viewBox="0 0 ${n * 100} 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="hi" d=${smoothPath(g.high)}></path>
             <path class="lo" d=${smoothPath(g.low)}></path>
           </svg>
           ${cols.map((c, i) => label(g.high[i], c.high, "hi"))} ${cols.map((c, i) => label(g.low[i], c.low, "lo"))}
         </div>
-        <div class="fc-rain">
-          ${cols.map(
-            (c, i) => html`<div>
-              <span>${c.rainText}</span><i style="height: ${g.bars[i] > 0 ? Math.max(2, g.bars[i] * 26) : 0}px"></i>
-            </div>`,
-          )}
-        </div>
+        <div class="fc-rain">${cols.map((c) => html`<div>${c.rainText}</div>`)}</div>
       </div>
     `;
   }

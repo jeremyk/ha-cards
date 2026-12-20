@@ -254,7 +254,7 @@ export function chartGeometry(cols: ChartColumn[], unit: string): ChartGeometry 
   const span = Math.max(max - min, 4);
   const mid = (max + min) / 2;
   // Leave room above the highs and below the lows for their labels
-  const y = (t: number) => 78 - ((t - (mid - span / 2)) / span) * 46;
+  const y = (t: number) => 72 - ((t - (mid - span / 2)) / span) * 46;
   const point = (t: number | null, i: number): [number, number] | null => (t === null ? null : [i * 100 + 50, y(t)]);
   const rainMax = Math.max(unit === "mm" ? 2.5 : 0.1, ...cols.map((c) => c.rain));
   return {
