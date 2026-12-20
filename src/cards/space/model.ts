@@ -1,7 +1,7 @@
 import type { Tone } from "../../lib/components";
 import type { StateReader } from "../../lib/hass";
 import { readingText, rowView, type RowView } from "../../lib/rows";
-import type { BarsSpec, EnergySpec, HeroSpec, SettingSpec, SpaceConfig, VerdictSpec } from "./config";
+import type { BarsSpec, EnergySpec, HeroSpec, RollingSpec, SettingSpec, SpaceConfig, VerdictSpec } from "./config";
 
 export interface HeroView {
   value: string;
@@ -113,16 +113,34 @@ export function settingView(r: StateReader, s: SettingSpec): SettingView {
 /** Energy figures: one decimal under 10, whole numbers above. */
 const energyText = (n: number | null) => (n === null ? "–" : Math.abs(n) < 10 ? n.toFixed(1) : Math.round(n).toString());
 
-export function energyView(r: StateReader, e: EnergySpec): EnergyView {
-  const unit = e.rows[0]?.values[0] ? unitOf(r, e.rows[0].values[0]) : "";
+/** Rolling totals fetched from long-term statistics, by `rollingKey`. */
+export type RollingTotals = ReadonlyMap<string, number | null>;
+
+export const rollingKey = (r: RollingSpec) => `${r.entity}|${r.days}`;
+
+/** The rolling totals an energy table needs. */
+export const rollingSpecs = (e: EnergySpec | undefined): RollingSpec[] =>
+  (e?.rows ?? []).flatMap((row) => row.values.filter((v): v is RollingSpec => typeof v !== "string"));
+
+export function energyView(r: StateReader, e: EnergySpec, rolling: RollingTotals = new Map()): EnergyView {
+  const first = e.rows[0]?.values[0];
+  const firstEntity = typeof first === "string" ? first : first?.entity;
+  const unit = firstEntity ? unitOf(r, firstEntity) : "";
   return {
     title: e.title ?? (unit ? `Energy, ${unit}` : "Energy"),
     columns: e.columns,
-    rows: e.rows.map((row) => ({ name: row.name, cells: row.values.map((entity) => ({ text: energyText(r.num(entity)), entity })) })),
+    rows: e.rows.map((row) => ({
+      name: row.name,
+      cells: row.values.map((v) =>
+        typeof v === "string"
+          ? { text: energyText(r.num(v)), entity: v }
+          : { text: energyText(rolling.get(rollingKey(v)) ?? null), entity: v.entity },
+      ),
+    })),
   };
 }
 
-export function spaceView(r: StateReader, c: SpaceConfig, opts: { barsExpanded?: boolean } = {}): SpaceView {
+export function spaceView(r: StateReader, c: SpaceConfig, opts: { barsExpanded?: boolean; rolling?: RollingTotals } = {}): SpaceView {
   return {
     aside: c.aside ? readingText(r, c.aside) : null,
     readings: (c.readings ?? []).map((h) => heroView(r, h)),
@@ -130,6 +148,6 @@ export function spaceView(r: StateReader, c: SpaceConfig, opts: { barsExpanded?:
     rows: (c.rows ?? []).map((row) => rowView(r, row)),
     bars: c.bars ? barsView(r, c.bars, opts.barsExpanded) : null,
     settings: (c.settings ?? []).map((s) => settingView(r, s)),
-    energy: c.energy ? energyView(r, c.energy) : null,
+    energy: c.energy ? energyView(r, c.energy, opts.rolling) : null,
   };
 }

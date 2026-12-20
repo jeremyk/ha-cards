@@ -7,6 +7,7 @@ import "./cards/presence/presence-card";
 import "./cards/house/house-controls-card";
 import "./cards/space/space-card";
 import "./cards/attention/attention-card";
+import "./cards/weather/home-weather-card";
 
 console.info(
   `%c ha-cards %c ${__VERSION__} `,
