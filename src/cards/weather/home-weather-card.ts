@@ -48,6 +48,8 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       }
       .now {
         flex: none;
+      }
+      .now .t {
         cursor: pointer;
       }
       .now .t {
@@ -65,20 +67,25 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         margin-top: 3px;
         --mdc-icon-size: 12px;
       }
+      .now .line {
+        display: flex;
+        align-items: flex-start;
+        gap: 5px;
+      }
+      /* Your own reading, small and tinted so it reads as a pair with the forecast */
       .local {
-        flex: none;
-        align-self: flex-start;
         text-align: center;
+        margin-top: 3px;
+        color: color-mix(in srgb, var(--tone-info) 45%, var(--primary-text-color));
         cursor: pointer;
-        margin-top: 2px;
       }
       .local .v {
-        font-size: 17px;
+        font-size: 14px;
         line-height: 1.1;
       }
       .local .l {
-        font-size: 10.5px;
-        color: var(--secondary-text-color);
+        font-size: 9.5px;
+        opacity: 0.85;
       }
       .cond {
         flex: 1;
@@ -303,16 +310,18 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         )}
         <div class="top">
           <div class="w-icon"><ha-icon .icon=${v.icon}></ha-icon></div>
-          <div class="now" @click=${() => this.moreInfo(c.entity)}>
-            <div class="t">${v.temp}</div>
+          <div class="now">
+            <div class="line">
+              <div class="t" @click=${() => this.moreInfo(c.entity)}>${v.temp}</div>
+              ${v.local
+                ? html`<div class="local" @click=${() => this.moreInfo(c.local!.entity)}>
+                    <div class="v">${v.local.value}</div>
+                    <div class="l">${v.local.label}</div>
+                  </div>`
+                : nothing}
+            </div>
             ${v.sun ? html`<div class="sun"><ha-icon .icon=${"mdi:weather-sunset-up"}></ha-icon>${v.sun}</div>` : nothing}
           </div>
-          ${v.local
-            ? html`<div class="local" @click=${() => this.moreInfo(c.local!.entity)}>
-                <div class="v">${v.local.value}</div>
-                <div class="l">${v.local.label}</div>
-              </div>`
-            : nothing}
           <div class="cond">
             <b>${v.condition}</b>${v.humidity ? html`<span>${v.humidity}</span>` : nothing}${v.wind ? html`<span>${v.wind}</span>` : nothing}
           </div>
