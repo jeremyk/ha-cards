@@ -180,3 +180,37 @@ describe("space-card and attention-card", () => {
     expect(card.shadowRoot!.textContent!.replace(/\s+/g, " ").trim()).toBe("All clear");
   });
 });
+
+describe("space-card rolling energy", () => {
+  beforeAll(async () => {
+    await import("../src/index");
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("fills rolling columns from long-term statistics", async () => {
+    const { hass } = fakeHass(statesOf({ "sensor.heater_24h": { state: "0.4", attributes: u("kWh") }, "sensor.heater_total": { state: "12", attributes: u("kWh") } }));
+    const asked: Array<Record<string, unknown>> = [];
+    hass.callWS = async <T,>(msg: Record<string, unknown>) => {
+      asked.push(msg);
+      return { change: (msg.rolling_window as { duration: { days: number } }).duration.days === 7 ? 2.34 : 11.6 } as T;
+    };
+    const card = document.createElement("space-card") as SpaceCard;
+    card.setConfig({
+      type: "custom:space-card",
+      energy: {
+        columns: ["24 h", "7 days", "30 days"],
+        rows: [{ name: "Heater", values: ["sensor.heater_24h", { entity: "sensor.heater_total", days: 7 }, { entity: "sensor.heater_total", days: 30 }] }],
+      },
+    });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    await card.updateComplete;
+    const cells = [...card.shadowRoot!.querySelectorAll("td")].map((td) => td.textContent!.trim());
+    expect(cells).toEqual(["Heater", "0.4", "2.3", "12"]);
+    expect(asked[0]).toEqual({ type: "recorder/statistic_during_period", statistic_id: "sensor.heater_total", rolling_window: { duration: { days: 7 } }, types: ["change"] });
+  });
+});
