@@ -1,13 +1,15 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
+import { listRow, pillButton } from "../../lib/components";
 import { baseStyles, componentStyles } from "../../lib/styles";
 import { ALARM_DEFAULTS, type AlarmConfig } from "./config";
-import { alarmView, type AlarmModeButton } from "./model";
+import { alarmView, type AlarmModeButton, type EntryRow } from "./model";
 
 /**
  * The house alarm: one big status (like the weather card's temperature), a
- * doors chip, and an Off / Partial / Full control. Modes Home Assistant says
- * can't be turned on right now are disabled, with the reason underneath.
+ * doors chip, an Off / Partial / Full control, and a row per entry point (open
+ * or closed, locked or not, and since when). Modes Home Assistant says can't be
+ * turned on right now are disabled, with the reason underneath.
  */
 export class AlarmCard extends BaseCard<AlarmConfig> {
   static override styles = [
@@ -122,6 +124,19 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
       .last {
         cursor: pointer;
       }
+      .entries {
+        margin-top: 6px;
+      }
+      .since {
+        flex: none;
+        font-size: 13px;
+        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+      }
+      .entries .pill {
+        margin-left: 4px;
+      }
     `,
   ];
 
@@ -141,12 +156,28 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
   }
 
   override getCardSize(): number {
-    return 3;
+    return 3 + (this.config?.entry_points.length ?? 0);
   }
 
   private select(m: AlarmModeButton): void {
     if (m.disabled || m.selected) return;
     this.callService("input_select", "select_option", { entity_id: this.config!.mode, option: m.option });
+  }
+
+  private entry(e: EntryRow): TemplateResult {
+    return listRow({
+      icon: e.icon,
+      tone: e.tone,
+      name: e.name,
+      detail: e.detail,
+      onTap: () => this.moreInfo(e.lock ?? e.door),
+      trailing: html`
+        ${e.since ? html`<span class="since" @click=${() => this.moreInfo(e.door)}>${e.since}</span>` : nothing}
+        ${e.canLock
+          ? pillButton({ label: "Lock", onTap: () => this.callService("lock", "lock", { entity_id: e.lock }) })
+          : nothing}
+      `,
+    });
   }
 
   protected override render(): TemplateResult {
@@ -190,6 +221,7 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
         ${v.lastEvent && this.shows("last")
           ? html`<div class="note last" @click=${() => this.moreInfo(c.last_event)}>Last alarm: ${v.lastEvent}</div>`
           : nothing}
+        ${v.entries.length && this.shows("entries") ? html`<div class="entries">${v.entries.map((e) => this.entry(e))}</div>` : nothing}
       </ha-card>
     `;
   }
