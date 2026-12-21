@@ -14,6 +14,7 @@ new card is mostly layout and entity names.
 | `custom:space-card` | A place and what runs in it (garage, van, the house's power): big readings, a one-line verdict, device rows, power bars, settings, energy table |
 | `custom:home-weather-card` | Condensed weather: now, your own reading beside it, a one-line outlook (rain, snow mix, wind), NWS alerts, and Days / Rain / Radar panels |
 | `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear" |
+| `custom:alarm-card` | The house alarm: one big status (Off, Arming, Partial, Full, Entry delay, Triggered), a doors chip, and an Off / Partial / Full control that disables modes that can't be turned on yet |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
 corner, and `hide:` with a list of its sections, so the same card can be
@@ -27,6 +28,7 @@ full on one dashboard and slim on another:
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 | presence-card | `people`, `rooms` |
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
+| alarm-card | `doors`, `last` |
 
 ## Install
 
@@ -264,6 +266,26 @@ items:
     detail_entity: input_text.hrv_boost_reason
     timer: timer.hrv_boost
 ```
+
+## Alarm card
+
+```yaml
+type: custom:alarm-card
+```
+
+Home Assistant runs the alarm; the card shows it and switches the mode. It reads:
+
+- `mode`: the input_select (Off / Partial / Full) the buttons set
+- `status`: a template sensor whose state is `off`, `arming`, `partial`, `full`,
+  `entry_delay` or `triggered`
+- `exit_timer` / `entry_timer`: timers counted down under the status
+- `last_event`: an input_text with the last trigger
+- each mode's `ready`: a binary sensor that's on while the mode can be turned on.
+  While it's off the button is disabled and `blocked_text` explains why
+  (`{open}` names the open doors). A missing ready sensor never blocks a mode.
+- `doors`: entities named in the chip ("Kitchen door open")
+
+Defaults are in [`src/cards/alarm/config.ts`](src/cards/alarm/config.ts).
 
 ## Presence card
 
