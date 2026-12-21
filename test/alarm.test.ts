@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { AlarmCard } from "../src/cards/alarm/alarm-card";
 import { ALARM_DEFAULTS, type AlarmConfig } from "../src/cards/alarm/config";
-import { alarmView, countdown } from "../src/cards/alarm/model";
+import { alarmView, countdown, entryRow } from "../src/cards/alarm/model";
 import { StateReader } from "../src/lib/hass";
 import { NOW, entity, fakeHass, minutesAhead } from "./fixtures";
 
@@ -23,6 +23,9 @@ const HOUSE: Record<string, Spec> = {
   "binary_sensor.kitchen_kitchen_door_sensor": "off",
   "binary_sensor.garage_garage_side_door_sensor": "off",
   [GARAGE]: "closed",
+  "lock.front_door": "locked",
+  "lock.kitchen_back_door": "locked",
+  "lock.garage_side_door": "locked",
 };
 const view = (overrides: Record<string, Spec> = {}) => alarmView(new StateReader(statesOf({ ...HOUSE, ...overrides }), NOW), CONFIG);
 const timer = (secondsLeft: number) => ({ state: "active", attributes: { finishes_at: new Date(NOW + secondsLeft * 1000).toISOString() } });
@@ -89,6 +92,43 @@ describe("alarm model", () => {
   });
 });
 
+describe("alarm entry points", () => {
+  const rows = (overrides: Record<string, Spec> = {}) => view(overrides).entries;
+
+  it("lists each entry with its door and lock state, and how long since the door moved", () => {
+    const r = rows({ "binary_sensor.kitchen_kitchen_door_sensor": { state: "off", changed: 125 }, [GARAGE]: { state: "closed", changed: 30 } });
+    expect(r.map((e) => [e.name, e.detail, e.tone, e.icon])).toEqual([
+      ["Front door", "Closed · Locked", "success", "mdi:door-closed-lock"],
+      ["Kitchen door", "Closed · Locked", "success", "mdi:door-closed-lock"],
+      ["Garage side door", "Closed · Locked", "success", "mdi:door-closed-lock"],
+      ["Garage door", "Closed", "success", "mdi:garage-variant"],
+    ]);
+    expect([r[1].since, r[3].since]).toEqual(["2h", "30m"]);
+  });
+
+  it("flags open doors, unlocked and jammed locks, and offers Lock only when unlocked", () => {
+    const r = rows({
+      "binary_sensor.front_door_door": "on",
+      "lock.front_door": "unlocked",
+      "lock.kitchen_back_door": "unlocked",
+      "lock.garage_side_door": "jammed",
+      [GARAGE]: "opening",
+    });
+    expect(r.map((e) => [e.detail, e.tone, e.canLock])).toEqual([
+      ["Open · Unlocked", "warning", true],
+      ["Closed · Unlocked", "info", true],
+      ["Closed · Jammed", "danger", false],
+      ["Opening…", "warning", false],
+    ]);
+    expect(r[3].icon).toBe("mdi:garage-open-variant");
+  });
+
+  it("shows a dash for a missing door or lock", () => {
+    const e = entryRow(new StateReader({}, NOW), { name: "Shed", door: "binary_sensor.shed", lock: "lock.shed" });
+    expect([e.detail, e.tone, e.since, e.canLock]).toEqual(["– · –", "neutral", "", false]);
+  });
+});
+
 describe("alarm-card", () => {
   beforeAll(async () => {
     await import("../src/index");
@@ -120,5 +160,14 @@ describe("alarm-card", () => {
     tabs[2].click();
     expect(calls).toEqual([{ domain: "input_select", service: "select_option", data: { entity_id: "input_select.alarm_mode", option: "Full" } }]);
     expect(root.querySelector(".note")?.textContent).toBe("Partial: only while you're both away");
+    expect(root.querySelectorAll(".entries .list-row").length).toBe(4);
+  });
+
+  it("locks an unlocked door from its row", async () => {
+    const { calls, root } = await mount({ "lock.kitchen_back_door": "unlocked" });
+    const pills = [...root.querySelectorAll<HTMLButtonElement>(".entries .pill")];
+    expect(pills.map((p) => p.textContent?.trim())).toEqual(["Lock"]);
+    pills[0].click();
+    expect(calls).toEqual([{ domain: "lock", service: "lock", data: { entity_id: "lock.kitchen_back_door" } }]);
   });
 });

@@ -14,7 +14,7 @@ new card is mostly layout and entity names.
 | `custom:space-card` | A place and what runs in it (garage, van, the house's power): big readings, a one-line verdict, device rows, power bars, settings, energy table |
 | `custom:home-weather-card` | Condensed weather: now, your own reading beside it, a one-line outlook (rain, snow mix, wind), NWS alerts, and Days / Rain / Radar panels |
 | `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear" |
-| `custom:alarm-card` | The house alarm: one big status (Off, Arming, Partial, Full, Entry delay, Triggered), a doors chip, and an Off / Partial / Full control that disables modes that can't be turned on yet |
+| `custom:alarm-card` | The house alarm: one big status (Off, Arming, Partial, Full, Entry delay, Triggered), a doors chip, an Off / Partial / Full control that disables modes that can't be turned on yet, and a row per entry point with its door and lock state |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
 corner, and `hide:` with a list of its sections, so the same card can be
@@ -28,7 +28,7 @@ full on one dashboard and slim on another:
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 | presence-card | `people`, `rooms` |
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
-| alarm-card | `doors`, `last` |
+| alarm-card | `doors`, `last`, `entries` |
 
 ## Install
 
@@ -283,7 +283,10 @@ Home Assistant runs the alarm; the card shows it and switches the mode. It reads
 - each mode's `ready`: a binary sensor that's on while the mode can be turned on.
   While it's off the button is disabled and `blocked_text` explains why
   (`{open}` names the open doors). A missing ready sensor never blocks a mode.
-- `doors`: entities named in the chip ("Kitchen door open")
+- `entry_points`: a row per way in, each with a `name`, a `door` (open/close sensor
+  or cover), an optional `lock`, and `kind: garage` for garage icons. A row shows
+  open/closed, the lock state and how long since the door moved, with a Lock button
+  while unlocked. The same list feeds the doors chip ("Kitchen door open").
 
 Defaults are in [`src/cards/alarm/config.ts`](src/cards/alarm/config.ts).
 

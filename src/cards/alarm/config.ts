@@ -11,10 +11,17 @@ export interface AlarmModeConfig {
   blocked_text?: string;
 }
 
-/** A door shown in the status chip and named in `{open}`. */
-export interface AlarmDoorConfig {
-  entity: string;
+/**
+ * A way into the house: a row in the entry list, counted in the doors chip and
+ * named in `{open}`. `door` is an open/close sensor or a cover (garage door);
+ * `lock` is optional.
+ */
+export interface AlarmEntryConfig {
   name: string;
+  door: string;
+  lock?: string;
+  /** "door" (default) or "garage": picks the row's icons. */
+  kind?: "door" | "garage";
 }
 
 /**
@@ -33,7 +40,7 @@ export interface AlarmConfig extends CardConfig {
   /** input_text holding the last trigger ("Kitchen Door Sensor opened · Full · Sun 2:14 PM"). */
   last_event: string;
   modes: AlarmModeConfig[];
-  doors: AlarmDoorConfig[];
+  entry_points: AlarmEntryConfig[];
   /** What each armed mode watches, shown under the status. */
   partial_text: string;
   full_text: string;
@@ -60,11 +67,11 @@ export const ALARM_DEFAULTS: Omit<AlarmConfig, "type"> = {
       blocked_text: "close {open} first",
     },
   ],
-  doors: [
-    { entity: "binary_sensor.front_door_door", name: "Front door" },
-    { entity: "binary_sensor.kitchen_kitchen_door_sensor", name: "Kitchen door" },
-    { entity: "binary_sensor.garage_garage_side_door_sensor", name: "Garage side door" },
-    { entity: "cover.smart_garage_door_2104205305991536101448e1e96d6f97_garage", name: "Garage door" },
+  entry_points: [
+    { name: "Front door", door: "binary_sensor.front_door_door", lock: "lock.front_door" },
+    { name: "Kitchen door", door: "binary_sensor.kitchen_kitchen_door_sensor", lock: "lock.kitchen_back_door" },
+    { name: "Garage side door", door: "binary_sensor.garage_garage_side_door_sensor", lock: "lock.garage_side_door" },
+    { name: "Garage door", door: "cover.smart_garage_door_2104205305991536101448e1e96d6f97_garage", kind: "garage" },
   ],
   partial_text: "Watching the bedroom and garage",
   full_text: "Watching the whole house",
