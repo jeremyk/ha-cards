@@ -1,0 +1,124 @@
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import type { AlarmCard } from "../src/cards/alarm/alarm-card";
+import { ALARM_DEFAULTS, type AlarmConfig } from "../src/cards/alarm/config";
+import { alarmView, countdown } from "../src/cards/alarm/model";
+import { StateReader } from "../src/lib/hass";
+import { NOW, entity, fakeHass, minutesAhead } from "./fixtures";
+
+type Spec = Parameters<typeof entity>[1];
+const statesOf = (specs: Record<string, Spec>) => Object.fromEntries(Object.entries(specs).map(([id, s]) => [id, entity(id, s)]));
+const CONFIG: AlarmConfig = { type: "custom:alarm-card", ...ALARM_DEFAULTS };
+const GARAGE = "cover.smart_garage_door_2104205305991536101448e1e96d6f97_garage";
+
+// The house on 2026-12-20 afternoon: both home, alarm off, everything shut
+const HOUSE: Record<string, Spec> = {
+  "input_select.alarm_mode": { state: "Off", changed: 180 },
+  "sensor.alarm_status": "off",
+  "timer.alarm_exit_delay": "idle",
+  "timer.alarm_entry_delay": "idle",
+  "input_text.alarm_last_event": "None yet",
+  "binary_sensor.alarm_partial_ready": "off",
+  "binary_sensor.alarm_full_ready": "on",
+  "binary_sensor.front_door_door": "off",
+  "binary_sensor.kitchen_kitchen_door_sensor": "off",
+  "binary_sensor.garage_garage_side_door_sensor": "off",
+  [GARAGE]: "closed",
+};
+const view = (overrides: Record<string, Spec> = {}) => alarmView(new StateReader(statesOf({ ...HOUSE, ...overrides }), NOW), CONFIG);
+const timer = (secondsLeft: number) => ({ state: "active", attributes: { finishes_at: new Date(NOW + secondsLeft * 1000).toISOString() } });
+
+describe("alarm model", () => {
+  it("shows Off with the doors closed, and disables Partial while someone's home", () => {
+    const v = view();
+    expect([v.label, v.tone, v.detail]).toEqual(["Off", "neutral", "Nothing is watched"]);
+    expect(v.doors).toEqual({ text: "Doors closed", tone: "success", entity: undefined });
+    expect(v.modes.map((m) => [m.option, m.selected, m.disabled])).toEqual([
+      ["Off", true, false],
+      ["Partial", false, true],
+      ["Full", false, false],
+    ]);
+    expect(v.blocked).toBe("Partial: only while you're both away");
+  });
+
+  it("disables Full while a door is open and names it", () => {
+    const v = view({ "binary_sensor.kitchen_kitchen_door_sensor": "on", "binary_sensor.alarm_full_ready": "off" });
+    expect(v.doors).toEqual({ text: "Kitchen door open", tone: "warning", entity: "binary_sensor.kitchen_kitchen_door_sensor" });
+    expect(v.modes[2]).toMatchObject({ disabled: true, reason: "close Kitchen door first" });
+    expect(view({ "binary_sensor.kitchen_kitchen_door_sensor": "on", [GARAGE]: "open" }).doors.text).toBe("2 doors open");
+  });
+
+  it("counts down while arming and during the entry delay", () => {
+    const arming = view({ "input_select.alarm_mode": "Full", "sensor.alarm_status": "arming", "timer.alarm_exit_delay": timer(92) });
+    expect([arming.label, arming.tone, arming.detail]).toEqual(["Arming", "warning", "Full in 1:32"]);
+    const entry = view({
+      "input_select.alarm_mode": "Full",
+      "sensor.alarm_status": "entry_delay",
+      "timer.alarm_entry_delay": timer(42),
+      "input_text.alarm_last_event": "Kitchen Door Sensor opened · Full · Sun 2:14 PM",
+    });
+    expect([entry.label, entry.detail, entry.lastEvent]).toEqual(["Entry delay", "Kitchen Door Sensor opened · alert in 0:42", ""]);
+  });
+
+  it("shows what tripped it once triggered, and keeps a selected mode enabled even when not ready", () => {
+    const v = view({
+      "input_select.alarm_mode": "Partial",
+      "sensor.alarm_status": "triggered",
+      "input_text.alarm_last_event": "MBR Presence FP2 detected someone · Partial · Sun 2:14 PM",
+    });
+    expect([v.label, v.tone, v.detail]).toEqual(["Triggered", "danger", "MBR Presence FP2 detected someone · Partial · Sun 2:14 PM"]);
+    expect(v.modes[1]).toMatchObject({ selected: true, disabled: false, reason: "" });
+  });
+
+  it("says what's watched and for how long once armed", () => {
+    const v = view({ "input_select.alarm_mode": { state: "Full", changed: 125 }, "sensor.alarm_status": "full", "input_text.alarm_last_event": "Front Door Door opened · Full · Sat 9:02 AM" });
+    expect([v.label, v.tone, v.detail]).toEqual(["Full", "success", "Watching the whole house · 2h"]);
+    expect(v.lastEvent).toBe("Front Door Door opened · Full · Sat 9:02 AM");
+  });
+
+  it("tolerates missing entities", () => {
+    const v = alarmView(new StateReader({}, NOW), CONFIG);
+    expect([v.status, v.label, v.detail]).toEqual(["unknown", "–", "Status unavailable"]);
+    expect(v.modes.every((m) => m.disabled)).toBe(true);
+    // A missing ready sensor never blocks a mode
+    expect(view({ "binary_sensor.alarm_partial_ready": "unavailable" }).modes[1].disabled).toBe(false);
+  });
+
+  it("formats timer countdowns", () => {
+    const r = new StateReader(statesOf({ "timer.t": timer(5), "timer.idle": "idle", "timer.past": { state: "active", attributes: { finishes_at: minutesAhead(-1) } } }), NOW);
+    expect([countdown(r, "timer.t"), countdown(r, "timer.idle"), countdown(r, "timer.past")]).toEqual(["0:05", "", "0:00"]);
+  });
+});
+
+describe("alarm-card", () => {
+  beforeAll(async () => {
+    await import("../src/index");
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  async function mount(overrides: Record<string, Spec> = {}) {
+    const { hass, calls } = fakeHass(statesOf({ ...HOUSE, ...overrides }));
+    const card = document.createElement("alarm-card") as AlarmCard;
+    card.setConfig({ type: "custom:alarm-card" });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    return { calls, root: card.shadowRoot! };
+  }
+
+  it("turns Full on, and ignores taps on a disabled or selected mode", async () => {
+    const { calls, root } = await mount();
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".tabs button")];
+    expect(tabs.map((t) => [t.textContent?.trim(), t.disabled])).toEqual([
+      ["Off", false],
+      ["Partial", true],
+      ["Full", false],
+    ]);
+    tabs[0].click();
+    tabs[1].click();
+    tabs[2].click();
+    expect(calls).toEqual([{ domain: "input_select", service: "select_option", data: { entity_id: "input_select.alarm_mode", option: "Full" } }]);
+    expect(root.querySelector(".note")?.textContent).toBe("Partial: only while you're both away");
+  });
+});
