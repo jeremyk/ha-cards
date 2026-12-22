@@ -322,6 +322,28 @@ A filled green dot is someone home, a filled blue dot an occupied room; away and
 clear are a hollow grey dot with a greyed name. People show where and how long
 (`Home · 3h`); occupied rooms show how long (`14m`).
 
+## Columns view
+
+A layout for a whole dashboard view rather than a card. Cards stack in columns,
+each going to the column that is shortest so far by real height, and a column is
+added only when every column can be at least `min_column_width` wide. On a phone
+it's one column in config order.
+
+```yaml
+type: custom:columns-view
+layout:                    # all optional; these are the defaults
+  min_column_width: 380
+  max_column_width: 500    # extra width is left at the sides
+  max_columns: 3
+  gap: 8
+cards:
+  - type: custom:attention-card
+```
+
+A few seconds after loading, or once you touch a card, cards keep their column when
+heights change, so opening a panel only pushes down what's below it. Editing the dashboard uses
+Home Assistant's own masonry layout, so card positions differ while you edit.
+
 ## Development
 
 ```sh
@@ -337,6 +359,7 @@ npm run dev        # rebuild dist/ha-cards.js on change
 - `src/cards/<name>/` — one folder per card: `config.ts` (entities + defaults),
   `model.ts` (pure function from states to what the card shows),
   `<name>.ts` (Lit view).
+- `src/views/<name>/` — dashboard layouts, with the same model / view split.
 - `test/` — model tests against fixture states, plus render tests in happy-dom.
 
 ### Adding a card
