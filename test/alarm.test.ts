@@ -137,10 +137,10 @@ describe("alarm-card", () => {
     document.body.innerHTML = "";
   });
 
-  async function mount(overrides: Record<string, Spec> = {}) {
+  async function mount(overrides: Record<string, Spec> = {}, hide?: string[]) {
     const { hass, calls } = fakeHass(statesOf({ ...HOUSE, ...overrides }));
     const card = document.createElement("alarm-card") as AlarmCard;
-    card.setConfig({ type: "custom:alarm-card" });
+    card.setConfig({ type: "custom:alarm-card", ...(hide ? { hide } : {}) });
     card.hass = hass;
     document.body.appendChild(card);
     await card.updateComplete;
@@ -169,5 +169,15 @@ describe("alarm-card", () => {
     expect(pills.map((p) => p.textContent?.trim())).toEqual(["Lock"]);
     pills[0].click();
     expect(calls).toEqual([{ domain: "lock", service: "lock", data: { entity_id: "lock.kitchen_back_door" } }]);
+  });
+
+  it("can hide the mode control (for a status-only copy) or the entry rows", async () => {
+    const statusOnly = await mount({}, ["modes"]);
+    expect(statusOnly.root.querySelector(".tabs")).toBeNull();
+    expect(statusOnly.root.querySelectorAll(".entries .list-row").length).toBe(4);
+    document.body.innerHTML = "";
+    const controlOnly = await mount({}, ["entries", "last"]);
+    expect(controlOnly.root.querySelectorAll(".tabs button").length).toBe(3);
+    expect(controlOnly.root.querySelector(".entries")).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import type { CardConfig, StateReader } from "../../lib/hass";
+import type { Tone } from "../../lib/components";
 import { shortDuration } from "../../lib/format";
 
 export type AttentionTone = "alert" | "warning" | "info";
@@ -25,8 +26,40 @@ export interface AttentionItem {
   timer?: string;
 }
 
+/**
+ * One tile in the summary row above the list: a sensor Home Assistant keeps
+ * (alarm status, rooms with lights on, locks, people home), shown as a short word.
+ */
+export interface SummaryTile {
+  name: string;
+  entity: string;
+  icon?: string;
+  /** Icon per state, for states that need a different one. */
+  icons?: Record<string, string>;
+  /** Text per state ("0": "Off"). Any other state goes through `format`. */
+  text?: Record<string, string>;
+  /** Text for other states; `{state}` is replaced (default "{state}"). */
+  format?: string;
+  /** Tone per state; `tone` for the rest (default neutral). */
+  tones?: Record<string, Tone>;
+  tone?: Tone;
+  /** Dashboard path opened on tap (e.g. /phone-home/security); otherwise the entity's details. */
+  navigate?: string;
+}
+
+export interface SummaryView {
+  name: string;
+  icon: string;
+  text: string;
+  tone: Tone;
+  entity: string;
+  navigate?: string;
+}
+
 export interface AttentionConfig extends CardConfig {
   items: AttentionItem[];
+  /** Short status tiles above the list. */
+  summary?: SummaryTile[];
   /** Shown when nothing matches (default "All clear"). */
   empty_text?: string;
 }
@@ -79,4 +112,16 @@ export function attentionLines(r: StateReader, items: AttentionItem[]): Attentio
     lines.push({ name: item.name, detail, time, tone, entity: hit[0].entity, order: ORDER[tone] * 1000 + index });
   });
   return lines.sort((a, b) => a.order - b.order).map(({ order: _order, ...line }) => line);
+}
+
+/** The summary row: each tile's text and tone from its sensor's state; "–" while it's missing. */
+export function summaryTiles(r: StateReader, tiles: SummaryTile[]): SummaryView[] {
+  return tiles.map((t) => {
+    const state = r.state(t.entity);
+    const icon = (state !== undefined && t.icons?.[state]) || t.icon || "mdi:information-outline";
+    const base = { name: t.name, icon, entity: t.entity, navigate: t.navigate };
+    if (state === undefined) return { ...base, text: "–", tone: "neutral" as Tone };
+    const text = t.text?.[state] ?? (t.format ?? "{state}").replace("{state}", state);
+    return { ...base, text, tone: t.tones?.[state] ?? t.tone ?? "neutral" };
+  });
 }

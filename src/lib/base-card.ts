@@ -76,6 +76,12 @@ export abstract class BaseCard<C extends CardConfig> extends LitElement {
     void this.hass?.callService(domain, service, data);
   }
 
+  /** Go to another dashboard view, e.g. "/phone-home/security". */
+  protected navigate(path: string): void {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
   /** Open Home Assistant's details dialog for an entity. */
   protected moreInfo(entityId: string | undefined): void {
     if (!entityId) return;

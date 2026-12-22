@@ -1,13 +1,14 @@
 import { css, html, type TemplateResult } from "lit";
 import { BaseCard, registerCard } from "../../lib/base-card";
 import { baseStyles, componentStyles } from "../../lib/styles";
-import { attentionLines, type AttentionConfig, type AttentionTone } from "./model";
+import { attentionLines, summaryTiles, type AttentionConfig, type AttentionTone, type SummaryView } from "./model";
 
 const TONE: Record<AttentionTone, string> = { alert: "var(--tone-danger)", warning: "var(--tone-warning)", info: "var(--tone-info)" };
 
 /**
  * What needs attention around the house, one line each — leaks, a door left
  * open, a boost running — and a single "All clear" line when nothing does.
+ * An optional summary row on top gives the house at a glance (alarm, lights, locks, people).
  */
 export class AttentionCard extends BaseCard<AttentionConfig> {
   static override styles = [
@@ -56,6 +57,43 @@ export class AttentionCard extends BaseCard<AttentionConfig> {
       .clear {
         cursor: default;
       }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
+        gap: 6px;
+        padding: 2px 0 8px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--faint-line);
+      }
+      .tile {
+        min-width: 0;
+        padding: 6px 7px 7px;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--tone) 14%, transparent);
+        cursor: pointer;
+      }
+      .tile .name {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11.5px;
+        color: var(--secondary-text-color);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .tile ha-icon {
+        flex: none;
+        --mdc-icon-size: 15px;
+        color: var(--tone);
+      }
+      .tile .text {
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .clear .what {
         font-weight: 400;
         color: var(--secondary-text-color);
@@ -88,11 +126,22 @@ export class AttentionCard extends BaseCard<AttentionConfig> {
     return { columns: 12, min_columns: 6 };
   }
 
+  private tile(t: SummaryView): TemplateResult {
+    const tone = t.tone === "neutral" ? "var(--secondary-text-color)" : `var(--tone-${t.tone})`;
+    return html`<div class="tile" style="--tone: ${tone}" @click=${() => (t.navigate ? this.navigate(t.navigate) : this.moreInfo(t.entity))}>
+      <div class="name"><ha-icon .icon=${t.icon}></ha-icon>${t.name}</div>
+      <div class="text">${t.text}</div>
+    </div>`;
+  }
+
   protected override render(): TemplateResult {
-    const lines = attentionLines(this.reader(), this.config!.items);
+    const r = this.reader();
+    const lines = attentionLines(r, this.config!.items);
+    const tiles = summaryTiles(r, this.config!.summary ?? []);
     return html`
       <ha-card>
         ${this.titleRow()}
+        ${tiles.length ? html`<div class="summary" style="--tiles: ${tiles.length}">${tiles.map((t) => this.tile(t))}</div>` : ""}
         ${lines.length
           ? lines.map(
               (l) => html`<div class="line" @click=${() => this.moreInfo(l.entity)}>
