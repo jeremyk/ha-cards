@@ -1,5 +1,5 @@
 import { LitElement, css, html, type PropertyValues } from "lit";
-import { type ColumnsLayout, columnsFor, layoutFrom, stack } from "./model";
+import { type ColumnsLayout, columnsFor, fillDown, layoutFrom, stack } from "./model";
 
 /** What Home Assistant passes a custom view, as far as this one uses it. */
 interface Lovelace {
@@ -10,8 +10,8 @@ interface Lovelace {
 const SETTLE_MS = 3000;
 
 /**
- * A dashboard view that stacks cards in columns by their real height, with a
- * minimum column width. Cards stay in config order in the page and are only
+ * A dashboard view that fills columns top to bottom in card order, balanced by
+ * the cards' real height, with a minimum column width. Cards stay in config order in the page and are only
  * positioned, never moved between columns, so they don't reload on a resize.
  */
 export class ColumnsView extends LitElement {
@@ -123,14 +123,15 @@ export class ColumnsView extends LitElement {
     const key = `${count}:${shown.join()}`;
     const same = this.kept?.key === key ? this.kept : undefined;
     const settled = same && (this.touched || Date.now() - same.since > SETTLE_MS);
-    const result = stack(heights, count, this.layout.gap, settled ? same.columns : undefined);
-    this.kept = { key, columns: result.cards.map((c) => c.column), since: same?.since ?? Date.now() };
+    const columns = settled ? same.columns : fillDown(heights, count, this.layout.gap);
+    this.kept = { key, columns, since: same?.since ?? Date.now() };
 
-    result.cards.forEach(({ column, top }, i) => {
-      cards[i]!.style.left = `${lefts[column]}px`;
-      cards[i]!.style.top = `${top}px`;
+    const { tops, height } = stack(heights, columns, this.layout.gap);
+    cards.forEach((card, i) => {
+      card.style.left = `${lefts[columns[i]!]}px`;
+      card.style.top = `${tops[i]}px`;
     });
-    box.style.height = `${result.height}px`;
+    box.style.height = `${height}px`;
   }
 
   static override styles = css`

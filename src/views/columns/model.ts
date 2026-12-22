@@ -47,28 +47,50 @@ export function columnsFor(available: number, cards: number, layout: ColumnsLayo
   return { count, width, lefts: Array.from({ length: count }, (_, i) => start + i * (width + gap)) };
 }
 
-export interface Placement {
-  column: number;
-  top: number;
+/**
+ * Split the cards, in order, into columns of similar height: down the first
+ * column, then the next. Picks the split with the smallest sum of squared column
+ * heights. Cards with no height (hidden) take no space or gap.
+ */
+export function fillDown(heights: number[], count: number, gap: number): number[] {
+  const n = heights.length;
+  // best[i]: cheapest way to place cards i and up in the columns handled so far
+  let best = new Array<number>(n + 1).fill(Infinity);
+  best[n] = 0;
+  const ends: number[][] = [];
+  for (let column = count - 1; column >= 0; column--) {
+    const next = [...best];
+    const end = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let from = 0; from < n; from++) {
+      let height = 0;
+      for (let to = from + 1; to <= n; to++) {
+        if (heights[to - 1]! > 0) height += heights[to - 1]! + gap;
+        const cost = height ** 2 + best[to]!;
+        if (cost < next[from]!) {
+          next[from] = cost;
+          end[from] = to;
+        }
+      }
+    }
+    best = next;
+    ends[column] = end;
+  }
+  const columns: number[] = [];
+  for (let column = 0; column < count; column++) {
+    const to = ends[column]![columns.length]!;
+    while (columns.length < to) columns.push(column);
+  }
+  return columns;
 }
 
-/**
- * Stack cards in order, each in the column that is shortest so far (the leftmost
- * on a tie). Pass `keep` to leave cards in the columns they already have and only
- * restack them. Cards with no height (hidden) take no space or gap.
- */
-export function stack(
-  heights: number[],
-  count: number,
-  gap: number,
-  keep?: number[],
-): { cards: Placement[]; height: number } {
-  const ends = new Array<number>(count).fill(0);
-  const cards = heights.map((height, i) => {
-    const column = keep?.[i] ?? ends.indexOf(Math.min(...ends));
-    const top = ends[column]!;
+/** Stack each card under the previous one in its column. */
+export function stack(heights: number[], columns: number[], gap: number): { tops: number[]; height: number } {
+  const ends: number[] = [];
+  const tops = heights.map((height, i) => {
+    const column = columns[i]!;
+    const top = ends[column] ?? 0;
     if (height > 0) ends[column] = top + height + gap;
-    return { column, top };
+    return top;
   });
-  return { cards, height: Math.max(0, Math.max(...ends) - gap) };
+  return { tops, height: Math.max(0, ...ends.map((end) => (end ?? 0) - gap)) };
 }
