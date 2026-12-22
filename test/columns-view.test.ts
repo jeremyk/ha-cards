@@ -69,6 +69,44 @@ describe("layoutFrom", () => {
 describe("columns-view", () => {
   afterEach(() => document.body.replaceChildren());
 
+  it("stacks whole sections, and loads the built-in sections editor when it's needed", async () => {
+    if (!customElements.get("hui-view")) customElements.define("hui-view", class extends HTMLElement {});
+    const view = new ColumnsView();
+    view.setConfig({ sections: [{}, {}], layout: { max_columns: 2 } });
+    const sections = [1, 2].map(() => document.createElement("div"));
+    view.cards = [];
+    view.sections = sections;
+    view.lovelace = { editMode: false };
+    document.body.append(view);
+    await view.updateComplete;
+    expect([...view.renderRoot.querySelectorAll(".items > *")]).toEqual(sections);
+    sections[0]!.style.width = "380px";
+
+    // Not loaded yet: keep showing the sections and ask Home Assistant to load it
+    view.lovelace = { editMode: true };
+    await view.updateComplete;
+    expect(view.renderRoot.querySelector("hui-view")).not.toBeNull();
+    expect(view.renderRoot.querySelectorAll(".items > *")).toHaveLength(2);
+
+    const configs: unknown[] = [];
+    customElements.define(
+      "hui-sections-view",
+      class extends HTMLElement {
+        setConfig(config: unknown) {
+          configs.push(config);
+        }
+      },
+    );
+    await customElements.whenDefined("hui-sections-view");
+    await new Promise((done) => setTimeout(done));
+    await view.updateComplete;
+    const editor = view.renderRoot.querySelector("hui-sections-view") as unknown as ColumnsView;
+    expect(editor.sections).toBe(sections);
+    expect(configs[0]).toMatchObject({ max_columns: 2 });
+    expect(sections[0]!.style.width).toBe("");
+    expect(view.renderRoot.querySelector("hui-view")).toBeNull();
+  });
+
   it("keeps cards in order, and hands them to the built-in view while editing", async () => {
     if (!customElements.get("hui-masonry-view")) {
       customElements.define("hui-masonry-view", class extends HTMLElement {});
@@ -80,7 +118,7 @@ describe("columns-view", () => {
     view.lovelace = { editMode: false };
     document.body.append(view);
     await view.updateComplete;
-    expect([...view.renderRoot.querySelectorAll(".cards > *")]).toEqual(cards);
+    expect([...view.renderRoot.querySelectorAll(".items > *")]).toEqual(cards);
 
     view.lovelace = { editMode: true };
     await view.updateComplete;
@@ -90,6 +128,6 @@ describe("columns-view", () => {
 
     view.lovelace = { editMode: false };
     await view.updateComplete;
-    expect([...view.renderRoot.querySelectorAll(".cards > *")]).toEqual(cards);
+    expect([...view.renderRoot.querySelectorAll(".items > *")]).toEqual(cards);
   });
 });

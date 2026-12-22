@@ -351,9 +351,15 @@ cards:
   - type: custom:attention-card
 ```
 
+A view can have `sections:` instead of `cards:`. Each section stays together, with
+its own 12-column grid inside, so an existing sections view only needs its `type`
+changed and any `max_columns` moved under `layout:`. A section's `column_span` and
+`background` are ignored here.
+
 A few seconds after loading, or once you touch a card, cards keep their column when
-heights change, so opening a panel only pushes down what's below it. Editing the dashboard uses
-Home Assistant's own masonry layout, so card positions differ while you edit.
+heights change, so opening a panel only pushes down what's below it. Editing the
+dashboard uses Home Assistant's own layout for cards or sections, so positions
+differ while you edit.
 
 ## Development
 
