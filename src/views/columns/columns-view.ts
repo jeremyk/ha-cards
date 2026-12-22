@@ -174,7 +174,8 @@ export class ColumnsView extends LitElement {
     const box = this.box;
     if (!box?.clientWidth) return;
     const items = this.items;
-    const shown = items.map((item) => !item.hidden);
+    // A section holding only pop-ups is there but takes no space
+    const shown = items.map((item) => !item.hidden && item.getBoundingClientRect().height > 0);
     const { count, width, lefts } = columnsFor(box.clientWidth, shown.filter(Boolean).length, this.layout);
 
     // Heights depend on the width, so set that before measuring

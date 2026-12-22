@@ -50,7 +50,8 @@ export function columnsFor(available: number, cards: number, layout: ColumnsLayo
 /**
  * Split the cards, in order, into columns of similar height: down the first
  * column, then the next. Picks the split with the smallest sum of squared column
- * heights. Cards with no height (hidden) take no space or gap.
+ * heights, leaving any spare columns empty on the right. Cards with no height
+ * (hidden) take no space or gap.
  */
 export function fillDown(heights: number[], count: number, gap: number): number[] {
   const n = heights.length;
@@ -66,7 +67,8 @@ export function fillDown(heights: number[], count: number, gap: number): number[
       for (let to = from + 1; to <= n; to++) {
         if (heights[to - 1]! > 0) height += heights[to - 1]! + gap;
         const cost = height ** 2 + best[to]!;
-        if (cost < next[from]!) {
+        // On a tie, fill this column rather than leave it empty
+        if (cost < next[from]! || (cost === next[from] && end[from] === from)) {
           next[from] = cost;
           end[from] = to;
         }
@@ -92,5 +94,5 @@ export function stack(heights: number[], columns: number[], gap: number): { tops
     if (height > 0) ends[column] = top + height + gap;
     return top;
   });
-  return { tops, height: Math.max(0, ...ends.map((end) => (end ?? 0) - gap)) };
+  return { tops, height: Math.max(0, ...Array.from(ends, (end) => (end ?? 0) - gap)) };
 }
