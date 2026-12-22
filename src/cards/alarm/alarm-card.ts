@@ -203,7 +203,8 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
             : nothing}
         </div>
         <div class="detail ${alerting ? "alerting" : ""}">${v.detail}</div>
-        <div class="tabs" role="tablist" aria-label="Alarm mode">
+        ${this.shows("modes")
+          ? html`<div class="tabs" role="tablist" aria-label="Alarm mode">
           ${v.modes.map(
             (m) => html`<button
               role="tab"
@@ -216,8 +217,9 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
               <ha-icon .icon=${m.icon}></ha-icon>${m.label}
             </button>`,
           )}
-        </div>
-        ${v.blocked ? html`<div class="note">${v.blocked}</div>` : nothing}
+        </div>`
+          : nothing}
+        ${v.blocked && this.shows("modes") ? html`<div class="note">${v.blocked}</div>` : nothing}
         ${v.lastEvent && this.shows("last")
           ? html`<div class="note last" @click=${() => this.moreInfo(c.last_event)}>Last alarm: ${v.lastEvent}</div>`
           : nothing}

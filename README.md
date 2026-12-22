@@ -13,7 +13,7 @@ new card is mostly layout and entity names.
 | `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
 | `custom:space-card` | A place and what runs in it (garage, van, the house's power): big readings, a one-line verdict, device rows, power bars, settings, energy table |
 | `custom:home-weather-card` | Condensed weather: now, your own reading beside it, a one-line outlook (rain, snow mix, wind), NWS alerts, and Days / Rain / Radar panels |
-| `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear" |
+| `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear", with an optional row of summary tiles on top (alarm, lights, locks, people) |
 | `custom:alarm-card` | The house alarm: one big status (Off, Arming, Partial, Full, Entry delay, Triggered), a doors chip, an Off / Partial / Full control that disables modes that can't be turned on yet, and a row per entry point with its door and lock state |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
@@ -28,7 +28,7 @@ full on one dashboard and slim on another:
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 | presence-card | `people`, `rooms` |
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
-| alarm-card | `doors`, `last`, `entries` |
+| alarm-card | `doors`, `modes`, `last`, `entries` |
 
 ## Install
 
@@ -265,7 +265,22 @@ items:
     state_not: none
     detail_entity: input_text.hrv_boost_reason
     timer: timer.hrv_boost
+summary:                    # optional tiles above the list, one sensor each
+  - name: Lights
+    entity: sensor.rooms_with_lights_on
+    icon: mdi:lightbulb-group
+    text: { "0": "Off", "1": "1 room" }   # text for exact states
+    format: "{state} rooms"               # text for any other state
+    tone: warning                         # tones: { state: tone } for exceptions
+    tones: { "0": neutral }
+  - name: Security
+    entity: sensor.alarm_status
+    icons: { off: mdi:shield-off-outline }
+    navigate: /phone-home/security        # tap opens a view; otherwise the sensor's details
 ```
+
+Keep the logic in Home Assistant: each tile shows one sensor's state (for example a
+template sensor counting rooms with a light on), so the card only maps states to words.
 
 ## Alarm card
 
