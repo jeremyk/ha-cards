@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { ColumnsView } from "../src/views/columns/columns-view";
-import { columnsFor, layoutFrom, stack } from "../src/views/columns/model";
+import { columnsFor, fillDown, layoutFrom, stack } from "../src/views/columns/model";
 
 const layout = layoutFrom(undefined);
 
@@ -26,22 +26,35 @@ describe("columnsFor", () => {
   });
 });
 
-describe("stack", () => {
-  it("puts each card in the shortest column", () => {
-    const { cards, height } = stack([150, 400, 300, 250], 3, 8);
-    expect(cards.map((c) => c.column)).toEqual([0, 1, 2, 0]);
-    expect(cards[3]!.top).toBe(158);
-    expect(height).toBe(408);
+describe("fillDown", () => {
+  // The Home tab: status, weather, House, Heat, HRV, mini splits
+  const home = [103, 283, 264, 209, 227, 260];
+
+  it("runs down each column in order, evenly split", () => {
+    expect(fillDown(home, 3, 8)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(fillDown(home, 2, 8)).toEqual([0, 0, 0, 1, 1, 1]);
+    expect(fillDown(home, 1, 8)).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
-  it("keeps given columns and only restacks", () => {
-    const { cards } = stack([900, 400, 300, 250], 3, 8, [0, 1, 2, 0]);
-    expect(cards[3]).toEqual({ column: 0, top: 908 });
+  it("uses the other columns when one card is very tall", () => {
+    expect(fillDown([900, 100, 100], 3, 8)).toEqual([0, 1, 2]);
+  });
+
+  it("gives every card a column, hidden ones included", () => {
+    expect(fillDown([0, 100, 0, 100, 0], 2, 8)).toHaveLength(5);
+    expect(fillDown([0, 0], 1, 8)).toEqual([0, 0]);
+    expect(fillDown([], 1, 8)).toEqual([]);
+  });
+});
+
+describe("stack", () => {
+  it("puts each card under the one before it in its column", () => {
+    expect(stack([150, 400, 300], [0, 0, 1], 8)).toEqual({ tops: [0, 158, 0], height: 558 });
   });
 
   it("gives hidden cards no space", () => {
-    expect(stack([0, 100, 0, 50], 1, 8)).toMatchObject({ cards: [{ top: 0 }, { top: 0 }, { top: 108 }, { top: 108 }], height: 158 });
-    expect(stack([], 1, 8).height).toBe(0);
+    expect(stack([0, 100, 0, 50], [0, 0, 0, 0], 8)).toEqual({ tops: [0, 0, 108, 108], height: 158 });
+    expect(stack([], [], 8).height).toBe(0);
   });
 });
 

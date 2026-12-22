@@ -334,9 +334,10 @@ clear are a hollow grey dot with a greyed name. People show where and how long
 
 ## Columns view
 
-A layout for a whole dashboard view rather than a card. Cards stack in columns,
-each going to the column that is shortest so far by real height, and a column is
-added only when every column can be at least `min_column_width` wide. On a phone
+A layout for a whole dashboard view rather than a card. Cards run in
+config order down the first column, then the next, split so the columns are as even
+as possible by real height. A column is added only when every column can be at least
+`min_column_width` wide. On a phone
 it's one column in config order.
 
 ```yaml
