@@ -24,6 +24,8 @@ export interface ZoneView {
   targetText: string;
   headline: string;
   detail: string;
+  /** Why it's running beyond the usual schedule (e.g. "floor warm"), or null. */
+  reason: string | null;
   /** Heat demand while heating, for compact layouts. */
   demandPct: number | null;
   tone: Tone;
@@ -71,6 +73,9 @@ const MODES: Record<string, [string, Tone]> = {
   fan_only: ["Fan", "neutral"],
 };
 
+/** Reason states that mean "nothing special". */
+const NO_REASON = new Set(["none", "off"]);
+
 /** "lowMedium" → "low-medium", "auto" → "auto". */
 const fanText = (fan: string) => fan.replace(/([a-z])([A-Z])/g, "$1-$2").replace(/_/g, " ").toLowerCase();
 
@@ -112,6 +117,11 @@ export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView 
   if (mode === "heating" && demand !== null) detail = `demand ${Math.round(demand)}%`;
   else if (mode !== "off" && mode !== "offline" && fan && !c.heating) detail = `fan ${fanText(fan)}`;
 
+  const reasonText = r.state(c.reason)?.trim();
+  const reason = mode !== "off" && mode !== "offline" && reasonText && !NO_REASON.has(reasonText.toLowerCase())
+    ? reasonText
+    : null;
+
   const roomTemp = c.room ? r.num(c.room) : r.numAttr(c.climate, "current_temperature");
   const target = r.numAttr(c.climate, "temperature");
   const min = r.numAttr(c.climate, "min_temp");
@@ -124,7 +134,8 @@ export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView 
     target,
     targetText: target === null ? "–" : `${setting(target)}°`,
     headline,
-    detail,
+    detail: [detail, reason].filter(Boolean).join(" · "),
+    reason,
     demandPct: mode === "heating" && demand !== null ? Math.round(demand) : null,
     tone,
     limits: mode !== "offline" && mode !== "off" && target !== null && min !== null && max !== null
