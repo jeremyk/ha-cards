@@ -10,10 +10,11 @@ import type { CardConfig } from "../../lib/hass";
  * climate: climate.master_bedroom_thermostat
  * room: sensor.master_bedroom_room_average
  * demand: sensor.master_bedroom_thermostat_pi_heating_demand
+ * reason: sensor.master_bedroom_heat_reason
  * toggles:
  *   - entity: input_boolean.master_bedroom_floor_warm
  *     name: Floor warm
- *     subtitle: 9:30–11 pm, 6–7:30 am
+ *     subtitle: 7–8:30 pm, 4:30–6 am
  * ```
  */
 export interface ZoneConfig extends CardConfig, ExtrasConfig {
@@ -24,6 +25,12 @@ export interface ZoneConfig extends CardConfig, ExtrasConfig {
   demand?: string;
   /** On while heat is actually flowing (e.g. a pump), when the thermostat's own action can't tell. */
   heating?: string;
+  /**
+   * Why the zone is heating beyond its usual schedule, e.g. a template sensor that reads
+   * "floor warm" during a floor-warm run. Shown on the status line; `none`, `off` or
+   * an empty state hides it.
+   */
+  reason?: string;
   /** Header icon. */
   icon?: string;
   /** Mode buttons, e.g. [off, heat, cool, fan_only, dry]; `true` = every mode the unit offers. */

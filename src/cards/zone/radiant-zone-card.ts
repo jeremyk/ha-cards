@@ -72,7 +72,7 @@ export class ClimateZoneCard extends BaseCard<ZoneConfig> {
     const { toggles, boxes, lines } = v.extras;
     // The Fan row already shows the speed
     const fanRow = v.fans.length > 0 && this.shows("fans");
-    const detail = fanRow && v.detail.startsWith("fan ") ? "" : v.detail;
+    const detail = fanRow && v.detail.startsWith("fan ") ? (v.reason ?? "") : v.detail;
     return html`
       <ha-card>
         ${this.titleRow()}

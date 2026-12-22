@@ -1,4 +1,4 @@
-// Entry point: importing a card module registers its element.
+// Entry point: importing a card or view module registers its element.
 import "./cards/hrv/hrv-status-card";
 import "./cards/zone/radiant-zone-card";
 import "./cards/zones/climate-zones-card";
@@ -8,6 +8,8 @@ import "./cards/house/house-controls-card";
 import "./cards/space/space-card";
 import "./cards/attention/attention-card";
 import "./cards/weather/home-weather-card";
+import "./cards/alarm/alarm-card";
+import "./views/columns/columns-view";
 
 console.info(
   `%c ha-cards %c ${__VERSION__} `,

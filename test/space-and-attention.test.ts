@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { attentionLines, type AttentionItem } from "../src/cards/attention/model";
+import { attentionLines, summaryTiles, type AttentionItem, type SummaryTile } from "../src/cards/attention/model";
 import type { SpaceCard } from "../src/cards/space/space-card";
 import { barsView, spaceView, verdictView } from "../src/cards/space/model";
 import type { SpaceConfig } from "../src/cards/space/config";
@@ -138,6 +138,48 @@ describe("attention lines", () => {
   });
 });
 
+// The Home tab's summary row
+const SUMMARY: SummaryTile[] = [
+  {
+    name: "Security",
+    entity: "sensor.alarm_status",
+    icon: "mdi:shield-home",
+    icons: { off: "mdi:shield-off-outline" },
+    text: { off: "Off", partial: "Partial", full: "Full", arming: "Arming", entry_delay: "Entry", triggered: "Triggered" },
+    tones: { partial: "info", full: "success", arming: "warning", entry_delay: "warning", triggered: "danger" },
+    navigate: "/phone-home/security",
+  },
+  { name: "Lights", entity: "sensor.rooms_with_lights_on", icon: "mdi:lightbulb-group", text: { "0": "Off", "1": "1 room" }, format: "{state} rooms", tone: "warning", tones: { "0": "neutral" } },
+  { name: "Locks", entity: "sensor.door_locks", icon: "mdi:lock-open-variant", icons: { Locked: "mdi:lock" }, tone: "warning", tones: { Locked: "success", Jammed: "danger" } },
+  { name: "People", entity: "sensor.people_home", icon: "mdi:home-account" },
+];
+
+describe("attention summary", () => {
+  it("turns each sensor into a short word, an icon and a tone", () => {
+    const tiles = summaryTiles(
+      reader({ "sensor.alarm_status": "partial", "sensor.rooms_with_lights_on": "8", "sensor.door_locks": "Locked", "sensor.people_home": "Away" }),
+      SUMMARY,
+    );
+    expect(tiles.map((t) => [t.name, t.text, t.tone, t.icon])).toEqual([
+      ["Security", "Partial", "info", "mdi:shield-home"],
+      ["Lights", "8 rooms", "warning", "mdi:lightbulb-group"],
+      ["Locks", "Locked", "success", "mdi:lock"],
+      ["People", "Away", "neutral", "mdi:home-account"],
+    ]);
+    expect(tiles[0].navigate).toBe("/phone-home/security");
+  });
+
+  it("maps special states and shows a dash for missing sensors", () => {
+    const tiles = summaryTiles(reader({ "sensor.alarm_status": "off", "sensor.rooms_with_lights_on": "0", "sensor.door_locks": "Unlocked", "sensor.people_home": "unavailable" }), SUMMARY);
+    expect(tiles.map((t) => [t.text, t.tone, t.icon])).toEqual([
+      ["Off", "neutral", "mdi:shield-off-outline"],
+      ["Off", "neutral", "mdi:lightbulb-group"],
+      ["Unlocked", "warning", "mdi:lock-open-variant"],
+      ["–", "neutral", "mdi:home-account"],
+    ]);
+  });
+});
+
 describe("space-card and attention-card", () => {
   beforeAll(async () => {
     await import("../src/index");
@@ -178,6 +220,27 @@ describe("space-card and attention-card", () => {
     document.body.appendChild(card);
     await card.updateComplete;
     expect(card.shadowRoot!.textContent!.replace(/\s+/g, " ").trim()).toBe("All clear");
+  });
+
+  it("puts the summary row on top; a tile opens its view or the sensor's details", async () => {
+    const { hass } = fakeHass(statesOf({ ...QUIET, "sensor.alarm_status": "full", "sensor.rooms_with_lights_on": "1", "sensor.door_locks": "Locked", "sensor.people_home": "2 home" }));
+    const card = document.createElement("attention-card") as HTMLElement & { setConfig(c: unknown): void; hass: unknown; updateComplete: Promise<boolean> };
+    card.setConfig({ type: "custom:attention-card", items: ITEMS, summary: SUMMARY });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    const tiles = [...card.shadowRoot!.querySelectorAll<HTMLElement>(".summary .tile")];
+    expect(tiles.map((t) => t.textContent!.replace(/\s+/g, " ").trim())).toEqual(["Security Full", "Lights 1 room", "Locks Locked", "People 2 home"]);
+
+    const opened: string[] = [];
+    card.addEventListener("hass-more-info", (e) => opened.push((e as CustomEvent).detail.entityId));
+    const moved: string[] = [];
+    window.addEventListener("location-changed", () => moved.push(location.pathname), { once: true });
+    tiles[0].click();
+    tiles[1].click();
+    expect(moved).toEqual(["/phone-home/security"]);
+    expect(opened).toEqual(["sensor.rooms_with_lights_on"]);
+    expect(card.shadowRoot!.textContent).toContain("All clear");
   });
 });
 

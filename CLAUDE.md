@@ -15,7 +15,8 @@ Custom Lovelace cards for Jeremy's Home Assistant, one bundle (`dist/ha-cards.js
 - **Shared pieces first.** Reuse `src/lib/components.ts` and `styles.ts`; add a new
   helper there when a second card would want it. Use theme CSS variables, not fixed colors.
 - **No HA internals** beyond `ha-card` and `ha-icon` (e.g. no `ha-switch`; there is a
-  CSS switch in the shared styles).
+  CSS switch in the shared styles). One exception: `columns-view` hands edit mode to
+  `hui-masonry-view`, and works without it.
 - Entity ids and defaults live in each card's `config.ts`; every key is overridable in YAML.
 - Keep text short and plain; Jeremy mostly views dashboards on his phone (~360px wide).
 

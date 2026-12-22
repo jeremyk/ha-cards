@@ -13,7 +13,8 @@ new card is mostly layout and entity names.
 | `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
 | `custom:space-card` | A place and what runs in it (garage, van, the house's power): big readings, a one-line verdict, device rows, power bars, settings, energy table |
 | `custom:home-weather-card` | Condensed weather: now, your own reading beside it, a one-line outlook (rain, snow mix, wind), NWS alerts, and Days / Rain / Radar panels |
-| `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear" |
+| `custom:attention-card` | What needs attention, one line each (leak, door open, boost running), or "All clear", with an optional row of summary tiles on top (alarm, lights, locks, people) |
+| `custom:alarm-card` | The house alarm: one big status (Off, Arming, Partial, Full, Entry delay, Triggered), a doors chip, an Off / Partial / Full control that disables modes that can't be turned on yet, and a row per entry point with its door and lock state |
 
 Every card takes an optional small `title:` (with `title_icon:`) in its top-left
 corner, and `hide:` with a list of its sections, so the same card can be
@@ -27,6 +28,7 @@ full on one dashboard and slim on another:
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 | presence-card | `people`, `rooms` |
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
+| alarm-card | `doors`, `modes`, `last`, `entries` |
 
 When something a card controls goes offline (unavailable or unknown in Home
 Assistant), its row or header says **Offline** in grey and its controls stay
@@ -267,7 +269,45 @@ items:
     state_not: none
     detail_entity: input_text.hrv_boost_reason
     timer: timer.hrv_boost
+summary:                    # optional tiles above the list, one sensor each
+  - name: Lights
+    entity: sensor.rooms_with_lights_on
+    icon: mdi:lightbulb-group
+    text: { "0": "Off", "1": "1 room" }   # text for exact states
+    format: "{state} rooms"               # text for any other state
+    tone: warning                         # tones: { state: tone } for exceptions
+    tones: { "0": neutral }
+  - name: Security
+    entity: sensor.alarm_status
+    icons: { off: mdi:shield-off-outline }
+    navigate: /phone-home/security        # tap opens a view; otherwise the sensor's details
 ```
+
+Keep the logic in Home Assistant: each tile shows one sensor's state (for example a
+template sensor counting rooms with a light on), so the card only maps states to words.
+
+## Alarm card
+
+```yaml
+type: custom:alarm-card
+```
+
+Home Assistant runs the alarm; the card shows it and switches the mode. It reads:
+
+- `mode`: the input_select (Off / Partial / Full) the buttons set
+- `status`: a template sensor whose state is `off`, `arming`, `partial`, `full`,
+  `entry_delay` or `triggered`
+- `exit_timer` / `entry_timer`: timers counted down under the status
+- `last_event`: an input_text with the last trigger
+- each mode's `ready`: a binary sensor that's on while the mode can be turned on.
+  While it's off the button is disabled and `blocked_text` explains why
+  (`{open}` names the open doors). A missing ready sensor never blocks a mode.
+- `entry_points`: a row per way in, each with a `name`, a `door` (open/close sensor
+  or cover), an optional `lock`, and `kind: garage` for garage icons. A row shows
+  open/closed, the lock state and how long since the door moved, with a Lock button
+  while unlocked. The same list feeds the doors chip ("Kitchen door open").
+
+Defaults are in [`src/cards/alarm/config.ts`](src/cards/alarm/config.ts).
 
 ## Presence card
 
@@ -286,6 +326,28 @@ A filled green dot is someone home, a filled blue dot an occupied room; away and
 clear are a hollow grey dot with a greyed name. People show where and how long
 (`Home · 3h`); occupied rooms show how long (`14m`).
 
+## Columns view
+
+A layout for a whole dashboard view rather than a card. Cards stack in columns,
+each going to the column that is shortest so far by real height, and a column is
+added only when every column can be at least `min_column_width` wide. On a phone
+it's one column in config order.
+
+```yaml
+type: custom:columns-view
+layout:                    # all optional; these are the defaults
+  min_column_width: 380
+  max_column_width: 500    # extra width is left at the sides
+  max_columns: 3
+  gap: 8
+cards:
+  - type: custom:attention-card
+```
+
+A few seconds after loading, or once you touch a card, cards keep their column when
+heights change, so opening a panel only pushes down what's below it. Editing the dashboard uses
+Home Assistant's own masonry layout, so card positions differ while you edit.
+
 ## Development
 
 ```sh
@@ -301,6 +363,7 @@ npm run dev        # rebuild dist/ha-cards.js on change
 - `src/cards/<name>/` — one folder per card: `config.ts` (entities + defaults),
   `model.ts` (pure function from states to what the card shows),
   `<name>.ts` (Lit view).
+- `src/views/<name>/` — dashboard layouts, with the same model / view split.
 - `test/` — model tests against fixture states, plus render tests in happy-dom.
 
 ### Adding a card
