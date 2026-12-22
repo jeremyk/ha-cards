@@ -9,7 +9,8 @@ import { alarmView, type AlarmModeButton, type EntryRow } from "./model";
  * The house alarm: one big status (like the weather card's temperature), a
  * doors chip, an Off / Partial / Full control, and a row per entry point (open
  * or closed, locked or not, and since when). Modes Home Assistant says can't be
- * turned on right now are disabled, with the reason underneath.
+ * turned on right now are disabled, with the reason underneath. An offline lock
+ * or mode control stays in place, disabled.
  */
 export class AlarmCard extends BaseCard<AlarmConfig> {
   static override styles = [
@@ -173,8 +174,8 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
       onTap: () => this.moreInfo(e.lock ?? e.door),
       trailing: html`
         ${e.since ? html`<span class="since" @click=${() => this.moreInfo(e.door)}>${e.since}</span>` : nothing}
-        ${e.canLock
-          ? pillButton({ label: "Lock", onTap: () => this.callService("lock", "lock", { entity_id: e.lock }) })
+        ${e.canLock || e.lockOffline
+          ? pillButton({ label: "Lock", disabled: e.lockOffline, onTap: () => this.callService("lock", "lock", { entity_id: e.lock }) })
           : nothing}
       `,
     });
@@ -198,7 +199,7 @@ export class AlarmCard extends BaseCard<AlarmConfig> {
                 style="--chip: var(--tone-${v.doors.tone})"
                 @click=${() => this.moreInfo(v.doors.entity)}
               >
-                <ha-icon .icon=${v.doors.entity ? "mdi:door-open" : "mdi:door-closed"}></ha-icon>${v.doors.text}
+                <ha-icon .icon=${v.doors.icon}></ha-icon>${v.doors.text}
               </div>`
             : nothing}
         </div>

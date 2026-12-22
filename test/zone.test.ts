@@ -62,7 +62,7 @@ describe("zone model", () => {
     expect(v).toMatchObject({ mode: "heating", room: "67°", targetText: "68°", headline: "Heating", detail: "demand 42%", tone: "warning" });
     expect(v.limits).toEqual({ min: 41, max: 97, step: 0.5 });
     expect(v.extras.toggles).toEqual([
-      { entity: "input_boolean.master_bedroom_floor_warm", name: "Floor warm", subtitle: "9:30–11 pm, 6–7:30 am", checked: true },
+      { entity: "input_boolean.master_bedroom_floor_warm", name: "Floor warm", subtitle: "9:30–11 pm, 6–7:30 am", checked: true, available: true },
     ]);
     expect(v.extras.boxes[0]).toMatchObject({ label: "Warm max", value: "70°" });
   });
@@ -80,9 +80,22 @@ describe("zone model", () => {
     expect(v).toMatchObject({ mode: "off", headline: "Off", detail: "", limits: null });
   });
 
-  it("flags an unavailable thermostat", () => {
+  it("shows an unavailable thermostat as Offline in grey", () => {
     const v = view(bedroom, { ...BEDROOM, "climate.master_bedroom_thermostat": "unavailable" });
-    expect(v).toMatchObject({ mode: "offline", headline: "Thermostat offline", tone: "danger", limits: null });
+    expect(v).toMatchObject({ mode: "offline", headline: "Offline", tone: "neutral", limits: null });
+  });
+
+  it("keeps configured mode and fan buttons while offline, none selected", () => {
+    const split: ZoneConfig = { type: "custom:climate-zone-card", climate: "climate.ac_loft", hvac_modes: ["off", "heat", "cool"], fan_modes: true };
+    const v = view(split, { "climate.ac_loft": "unavailable" });
+    expect(v.modes.map((m) => [m.label, m.active])).toEqual([["Off", false], ["Heat", false], ["Cool", false]]);
+    // `true` means whatever the unit offers, which isn't known while it's offline
+    expect(v.fans).toEqual([]);
+  });
+
+  it("marks a toggle whose entity is unavailable", () => {
+    const v = view(bedroom, { ...BEDROOM, "input_boolean.master_bedroom_floor_warm": "unavailable" });
+    expect(v.extras.toggles[0]).toMatchObject({ checked: false, available: false });
   });
 
   it("falls back to the thermostat's own temperature without a room sensor", () => {
@@ -161,6 +174,32 @@ describe("radiant-zone-card", () => {
     expect(calls).toEqual([]);
     vi.advanceTimersByTime(1000);
     expect(calls).toEqual([{ domain: "climate", service: "set_temperature", data: { entity_id: "climate.master_bedroom_thermostat", temperature: 69 } }]);
+  });
+
+  it("goes disabled when the thermostat is offline", async () => {
+    const config: ZoneConfig = { ...bedroom, hvac_modes: ["off", "heat"] };
+    const { calls, root } = await mount(config, { ...BEDROOM, "climate.master_bedroom_thermostat": "unavailable" });
+    const text = root.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("Offline");
+    expect(text).not.toContain("Heating");
+    expect(root.querySelector(".step-value")!.textContent).toContain("–");
+    const controls = [...root.querySelectorAll<HTMLButtonElement>(".step, .segment")];
+    expect(controls).toHaveLength(4);
+    expect(controls.every((b) => b.disabled)).toBe(true);
+    expect(root.querySelector(".segment.on")).toBeNull();
+    for (const b of controls) b.click();
+    // The toggle is its own entity, still available, so it stays usable
+    expect(root.querySelector<HTMLButtonElement>(".toggle")!.disabled).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("disables a toggle whose entity is offline", async () => {
+    const { calls, root } = await mount(bedroom, { ...BEDROOM, "input_boolean.master_bedroom_floor_warm": "unavailable" });
+    const toggle = root.querySelector<HTMLButtonElement>(".toggle")!;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    toggle.click();
+    expect(calls).toEqual([]);
   });
 
   it("toggles an input_boolean with its own service", async () => {

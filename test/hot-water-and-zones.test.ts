@@ -67,8 +67,8 @@ describe("hot water model", () => {
     expect(hwView({ "switch.hot_water_enable": "off", "automation.hot_water_schedule": "off" }).detail).toBe("schedule paused");
   });
 
-  it("flags the Shelly being unreachable", () => {
-    expect(hwView({ "switch.hot_water_enable": "unavailable" })).toMatchObject({ state: "offline", tone: "danger" });
+  it("shows the Shelly being unreachable as Offline in grey", () => {
+    expect(hwView({ "switch.hot_water_enable": "unavailable" })).toMatchObject({ state: "offline", headline: "Offline", tone: "neutral" });
   });
 });
 
@@ -187,6 +187,28 @@ describe("cards", () => {
     const rows = [...root.querySelectorAll(".list-row")].map((z) => z.textContent!.replace(/\s+/g, " ").trim());
     expect(rows[0]).toMatch(/Loft Off 68°$/);
     expect(rows[1]).toMatch(/Garage Heat · fan medium 66° − 62.5° \+/);
+  });
+
+  it("climate-zones-card shows an offline zone in grey with a disabled stepper", async () => {
+    const states = statesOf({ ...ZONES, "climate.ac_loft": { state: "unavailable", attributes: {} } });
+    const { calls, root } = await mount<ClimateZonesCard>("climate-zones-card", zonesConfig, states);
+    const [loft] = [...root.querySelectorAll<HTMLElement>(".list-row")];
+    expect(loft.textContent!.replace(/\s+/g, " ").trim()).toMatch(/^Loft Offline – − – \+$/);
+    expect(loft.style.getPropertyValue("--tone")).toBe("var(--tone-neutral)");
+    const steps = [...loft.querySelectorAll<HTMLButtonElement>(".step")];
+    expect(steps.map((b) => b.disabled)).toEqual([true, true]);
+    for (const b of steps) b.click();
+    expect(calls).toEqual([]);
+  });
+
+  it("hot-water-card disables its switches when the Shelly is offline", async () => {
+    const { calls, root, text } = await mount("hot-water-card", {}, statesOf({ ...HOT_WATER, "switch.hot_water_enable": "unavailable" }));
+    expect(text()).toContain("Offline");
+    const [recirc, schedule] = [...root.querySelectorAll<HTMLButtonElement>(".toggle")];
+    expect(recirc.disabled).toBe(true);
+    expect(schedule.disabled).toBe(false);
+    recirc.click();
+    expect(calls).toEqual([]);
   });
 
   it("climate-zones-card puts the reason after the demand", async () => {

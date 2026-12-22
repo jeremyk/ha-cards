@@ -59,16 +59,20 @@ export function toggleButton(opts: {
   onTap: Tap;
   /** Span both columns of the button grid. */
   wide?: boolean;
+  /** Greyed out and shown off, e.g. while its entity is offline. */
+  disabled?: boolean;
 }): TemplateResult {
+  const on = opts.checked && !opts.disabled;
   return html`
     <button
       class="button toggle ${opts.wide ? "wide" : ""}"
       role="switch"
-      aria-checked=${opts.checked ? "true" : "false"}
+      aria-checked=${on ? "true" : "false"}
+      ?disabled=${opts.disabled}
       @click=${opts.onTap}
     >
       <span>${opts.title}${opts.subtitle ? html`<br /><small>${opts.subtitle}</small>` : nothing}</span>
-      <span class="switch ${opts.checked ? "on" : ""}"></span>
+      <span class="switch ${on ? "on" : ""}"></span>
     </button>
   `;
 }
@@ -146,13 +150,20 @@ export function textLines(lines: Array<{ label: string; text: string; onTap: Tap
 export function segmented(opts: {
   label?: string;
   options: Array<{ label: string; active: boolean; onTap: Tap }>;
+  /** Greyed out with nothing selected, e.g. while the device is offline. */
+  disabled?: boolean;
 }): TemplateResult {
   return html`
     <div class="segmented">
       ${opts.label ? html`<span class="row-label">${opts.label}</span>` : nothing}
       <div class="segments" style="--segments: ${opts.options.length}">
         ${opts.options.map(
-          (o) => html`<button class="segment ${o.active ? "on" : ""}" aria-pressed=${o.active ? "true" : "false"} @click=${o.onTap}>
+          (o) => html`<button
+            class="segment ${o.active && !opts.disabled ? "on" : ""}"
+            aria-pressed=${o.active && !opts.disabled ? "true" : "false"}
+            ?disabled=${opts.disabled}
+            @click=${o.onTap}
+          >
             ${o.label}
           </button>`,
         )}
@@ -195,22 +206,24 @@ export function listRow(opts: {
   `;
 }
 
-/** A bare on/off switch for the end of a row. */
-export function rowSwitch(opts: { checked: boolean; label: string; onTap: Tap }): TemplateResult {
+/** A bare on/off switch for the end of a row; `disabled` greys it out and shows it off. */
+export function rowSwitch(opts: { checked: boolean; label: string; onTap: Tap; disabled?: boolean }): TemplateResult {
+  const on = opts.checked && !opts.disabled;
   return html`
     <button
       class="row-switch"
       role="switch"
       aria-label=${opts.label}
-      aria-checked=${opts.checked ? "true" : "false"}
+      aria-checked=${on ? "true" : "false"}
+      ?disabled=${opts.disabled}
       @click=${opts.onTap}
     >
-      <span class="switch ${opts.checked ? "on" : ""}"></span>
+      <span class="switch ${on ? "on" : ""}"></span>
     </button>
   `;
 }
 
 /** A small rounded text button for the end of a row; `armed` marks a tap waiting to be confirmed. */
-export function pillButton(opts: { label: string; onTap: Tap; armed?: boolean }): TemplateResult {
-  return html`<button class="pill ${opts.armed ? "armed" : ""}" @click=${opts.onTap}>${opts.label}</button>`;
+export function pillButton(opts: { label: string; onTap: Tap; armed?: boolean; disabled?: boolean }): TemplateResult {
+  return html`<button class="pill ${opts.armed ? "armed" : ""}" ?disabled=${opts.disabled} @click=${opts.onTap}>${opts.label}</button>`;
 }

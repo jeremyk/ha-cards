@@ -39,7 +39,7 @@ export function hotWaterView(r: StateReader, c: HotWaterConfig): HotWaterView {
   let detail = "";
   let tone: Tone;
   if (enableState === undefined) {
-    [state, headline, tone] = ["offline", "Recirc offline", "danger"];
+    [state, headline, tone] = ["offline", "Offline", "neutral"];
   } else if (enableState === "off") {
     [state, headline, tone] = ["off", "Off", "neutral"];
     if (!r.isOn(c.schedule)) detail = "schedule paused";

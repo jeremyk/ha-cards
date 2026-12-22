@@ -151,7 +151,9 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
                 onDown: () => this.pending.set(z.climate, stepTarget(shown, -1, limits)),
                 onUp: () => this.pending.set(z.climate, stepTarget(shown, 1, limits)),
               })
-            : nothing}
+            : v.mode === "offline"
+              ? stepper({ value: "–", disabled: true, onDown: () => {}, onUp: () => {} })
+              : nothing}
         </div>
       `,
     });

@@ -30,6 +30,11 @@ full on one dashboard and slim on another:
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
 | alarm-card | `doors`, `modes`, `last`, `entries` |
 
+When something a card controls goes offline (unavailable or unknown in Home
+Assistant), its row or header says **Offline** in grey and its controls stay
+where they are, greyed out and disabled, until it comes back. The HRV card is the
+exception: its boosts fall back to the Shelly, so its controls keep working.
+
 ## Install
 
 **HACS (recommended):** HACS → ⋮ → Custom repositories → add
@@ -301,7 +306,12 @@ Home Assistant runs the alarm; the card shows it and switches the mode. It reads
 - `entry_points`: a row per way in, each with a `name`, a `door` (open/close sensor
   or cover), an optional `lock`, and `kind: garage` for garage icons. A row shows
   open/closed, the lock state and how long since the door moved, with a Lock button
-  while unlocked. The same list feeds the doors chip ("Kitchen door open").
+  while unlocked. The same list feeds the doors chip ("Kitchen door open",
+  or "Front door unknown" in grey while its sensor is offline).
+
+An offline lock reads **Offline** with its Lock button disabled. If the mode is
+offline the buttons are disabled but the alarm's status still shows; if the status
+sensor is offline the card says **Offline**.
 
 Defaults are in [`src/cards/alarm/config.ts`](src/cards/alarm/config.ts).
 

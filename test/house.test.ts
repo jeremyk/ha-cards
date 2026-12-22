@@ -44,7 +44,16 @@ describe("house rows", () => {
 
   it("drops the reading when a switch is off, and goes quiet when it's unavailable", () => {
     expect(rows({ "switch.espresso_lever": { state: "off", changed: 30 } })[1].detail).toBe("Off · 30m");
-    expect(rows({ "switch.espresso_lever": "unavailable" })[1]).toMatchObject({ detail: "Offline", control: null });
+    expect(rows({ "switch.espresso_lever": "unavailable" })[1]).toMatchObject({
+      detail: "Offline",
+      tone: "neutral",
+      control: { kind: "switch", on: false, disabled: true },
+    });
+  });
+
+  it("keeps an offline door's button, disabled, and hot water's switch too", () => {
+    expect(rows({ [GARAGE]: "unavailable" })[2]).toMatchObject({ detail: "Offline", tone: "neutral", control: { label: "Open", disabled: true } });
+    expect(rows({ "switch.hot_water_enable": "unavailable" })[0]).toMatchObject({ detail: "Offline", control: { kind: "switch", disabled: true } });
   });
 
   it("shows hot water's state with the return temperature while it's on", () => {
@@ -84,6 +93,19 @@ describe("house-controls-card", () => {
     const { calls, root } = await mount();
     root.querySelector<HTMLButtonElement>('[aria-label="Espresso"]')!.click();
     expect(calls).toEqual([{ domain: "switch", service: "toggle", data: { entity_id: "switch.espresso_lever" } }]);
+  });
+
+  it("ignores taps on controls for offline rows", async () => {
+    const { calls, root } = await mount({ "switch.espresso_lever": "unavailable", [GARAGE]: "unavailable" });
+    const espresso = root.querySelector<HTMLButtonElement>('[aria-label="Espresso"]')!;
+    const pill = root.querySelector<HTMLButtonElement>(".pill")!;
+    expect([espresso.disabled, pill.disabled]).toEqual([true, true]);
+    expect(espresso.getAttribute("aria-checked")).toBe("false");
+    espresso.click();
+    pill.click();
+    pill.click();
+    expect(calls).toEqual([]);
+    expect(pill.textContent).toBe("Open");
   });
 
   it("asks for a second tap before opening the garage, and forgets after a few seconds", async () => {

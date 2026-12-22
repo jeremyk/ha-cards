@@ -40,6 +40,8 @@ export interface ToggleView {
   name: string;
   subtitle?: string;
   checked: boolean;
+  /** False when the entity is missing or unavailable; shown disabled. */
+  available: boolean;
 }
 
 export interface LineView {
@@ -91,6 +93,7 @@ export function extrasView(r: StateReader, c: ExtrasConfig): ExtrasView {
       name: t.name,
       subtitle: t.subtitle,
       checked: r.isOn(t.entity),
+      available: r.state(t.entity) !== undefined,
     })),
     lines: (c.lines ?? []).map((l) => ({ entity: l.entity, label: l.label, text: r.state(l.entity) ?? "–" })),
   };

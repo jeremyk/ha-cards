@@ -107,7 +107,7 @@ export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView 
   let mode: ZoneMode;
   let headline: string;
   let tone: Tone;
-  if (hvac === undefined) [mode, headline, tone] = ["offline", "Thermostat offline", "danger"];
+  if (hvac === undefined) [mode, headline, tone] = ["offline", "Offline", "neutral"];
   else if (hvac === "off") [mode, headline, tone] = ["off", "Off", "neutral"];
   else if (c.heating) [mode, headline, tone] = r.isOn(c.heating) ? ACTIONS.heating : ACTIONS.idle;
   else if (action && ACTIONS[action]) [mode, headline, tone] = ACTIONS[action];
@@ -142,12 +142,9 @@ export function zoneView(r: StateReader, c: Omit<ZoneConfig, "type">): ZoneView 
       ? { min, max, step }
       : null,
     extras: extrasView(r, c),
-    modes: hvac === undefined
-      ? []
-      : choices(c.hvac_modes, r.attr<string[]>(c.climate, "hvac_modes"), hvac, (m) => MODE_LABELS[m] ?? titleCase(m)),
-    fans: hvac === undefined
-      ? []
-      : choices(c.fan_modes, r.attr<string[]>(c.climate, "fan_modes"), fan, fanLabel),
+    // Offline: the configured buttons stay (none selected) so the card can show them disabled
+    modes: choices(c.hvac_modes, r.attr<string[]>(c.climate, "hvac_modes"), hvac, (m) => MODE_LABELS[m] ?? titleCase(m)),
+    fans: choices(c.fan_modes, r.attr<string[]>(c.climate, "fan_modes"), hvac === undefined ? undefined : fan, fanLabel),
   };
 }
 

@@ -34,7 +34,7 @@ describe("alarm model", () => {
   it("shows Off with the doors closed, and disables Partial while someone's home", () => {
     const v = view();
     expect([v.label, v.tone, v.detail]).toEqual(["Off", "neutral", "Nothing is watched"]);
-    expect(v.doors).toEqual({ text: "Doors closed", tone: "success", entity: undefined });
+    expect(v.doors).toEqual({ text: "Doors closed", icon: "mdi:door-closed", tone: "success", entity: undefined });
     expect(v.modes.map((m) => [m.option, m.selected, m.disabled])).toEqual([
       ["Off", true, false],
       ["Partial", false, true],
@@ -45,9 +45,17 @@ describe("alarm model", () => {
 
   it("disables Full while a door is open and names it", () => {
     const v = view({ "binary_sensor.kitchen_kitchen_door_sensor": "on", "binary_sensor.alarm_full_ready": "off" });
-    expect(v.doors).toEqual({ text: "Kitchen door open", tone: "warning", entity: "binary_sensor.kitchen_kitchen_door_sensor" });
+    expect(v.doors).toEqual({ text: "Kitchen door open", icon: "mdi:door-open", tone: "warning", entity: "binary_sensor.kitchen_kitchen_door_sensor" });
     expect(v.modes[2]).toMatchObject({ disabled: true, reason: "close Kitchen door first" });
     expect(view({ "binary_sensor.kitchen_kitchen_door_sensor": "on", [GARAGE]: "open" }).doors.text).toBe("2 doors open");
+  });
+
+  it("never says the doors are closed while a door sensor is offline", () => {
+    const offline = { "binary_sensor.front_door_door": "unavailable" };
+    expect(view(offline).doors).toEqual({ text: "Front door unknown", icon: "mdi:help-circle-outline", tone: "neutral", entity: "binary_sensor.front_door_door" });
+    expect(view({ ...offline, [GARAGE]: "unknown" }).doors.text).toBe("2 doors unknown");
+    // A door known to be open matters more
+    expect(view({ ...offline, [GARAGE]: "open" }).doors).toMatchObject({ text: "Garage door open", tone: "warning" });
   });
 
   it("counts down while arming and during the entry delay", () => {
@@ -80,10 +88,22 @@ describe("alarm model", () => {
 
   it("tolerates missing entities", () => {
     const v = alarmView(new StateReader({}, NOW), CONFIG);
-    expect([v.status, v.label, v.detail]).toEqual(["unknown", "–", "Status unavailable"]);
+    expect([v.status, v.label, v.detail]).toEqual(["offline", "Offline", "Status unavailable"]);
+    expect(view({ "sensor.alarm_status": "bogus" })).toMatchObject({ status: "unknown", label: "–" });
     expect(v.modes.every((m) => m.disabled)).toBe(true);
     // A missing ready sensor never blocks a mode
     expect(view({ "binary_sensor.alarm_partial_ready": "unavailable" }).modes[1].disabled).toBe(false);
+  });
+
+  it("keeps showing the status while only the mode control is offline", () => {
+    const v = view({ "input_select.alarm_mode": { state: "unavailable", changed: 5 }, "sensor.alarm_status": "full" });
+    expect([v.label, v.tone, v.detail]).toEqual(["Full", "success", "Watching the whole house"]);
+    expect(v.modes.map((m) => [m.selected, m.disabled, m.reason])).toEqual([
+      [false, true, ""],
+      [false, true, ""],
+      [false, true, ""],
+    ]);
+    expect(v.blocked).toBe("Mode control offline");
   });
 
   it("formats timer countdowns", () => {
@@ -123,9 +143,11 @@ describe("alarm entry points", () => {
     expect(r[3].icon).toBe("mdi:garage-open-variant");
   });
 
-  it("shows a dash for a missing door or lock", () => {
+  it("shows a dash for a missing door and Offline for a missing lock", () => {
     const e = entryRow(new StateReader({}, NOW), { name: "Shed", door: "binary_sensor.shed", lock: "lock.shed" });
-    expect([e.detail, e.tone, e.since, e.canLock]).toEqual(["– · –", "neutral", "", false]);
+    expect([e.detail, e.tone, e.since, e.canLock, e.lockOffline]).toEqual(["– · Offline", "neutral", "", false, true]);
+    expect(rows({ "lock.front_door": "unavailable" })[0]).toMatchObject({ detail: "Closed · Offline", tone: "neutral", lockOffline: true });
+    expect(rows()[3].lockOffline).toBe(false);
   });
 });
 
@@ -169,6 +191,17 @@ describe("alarm-card", () => {
     expect(pills.map((p) => p.textContent?.trim())).toEqual(["Lock"]);
     pills[0].click();
     expect(calls).toEqual([{ domain: "lock", service: "lock", data: { entity_id: "lock.kitchen_back_door" } }]);
+  });
+
+  it("keeps an offline lock's button and the mode tabs in place, disabled", async () => {
+    const { calls, root } = await mount({ "lock.kitchen_back_door": "unavailable", "input_select.alarm_mode": "unavailable" });
+    const pills = [...root.querySelectorAll<HTMLButtonElement>(".entries .pill")];
+    expect(pills.map((p) => [p.textContent?.trim(), p.disabled])).toEqual([["Lock", true]]);
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".tabs button")];
+    expect(tabs.map((t) => t.disabled)).toEqual([true, true, true]);
+    expect(root.querySelector(".note")?.textContent).toBe("Mode control offline");
+    for (const b of [...pills, ...tabs]) b.click();
+    expect(calls).toEqual([]);
   });
 
   it("can hide the mode control (for a status-only copy) or the entry rows", async () => {

@@ -87,8 +87,8 @@ export type RowType = "switch" | "cover" | "hot-water" | "status" | "climate";
 
 /** What the control on the right of a row does. */
 export type RowControl =
-  | { kind: "switch"; on: boolean; entities: string[] }
-  | { kind: "button"; label: string; domain: string; service: string; entity: string; confirm: boolean };
+  | { kind: "switch"; on: boolean; entities: string[]; disabled?: boolean }
+  | { kind: "button"; label: string; domain: string; service: string; entity: string; confirm: boolean; disabled?: boolean };
 
 export interface RowView {
   name: string;
@@ -152,7 +152,8 @@ export function switchRow(r: StateReader, row: SwitchRowConfig): RowView {
   const entities = members.map((m) => m.entity);
   const states = entities.map((e) => r.state(e));
   const base = { name: row.name, icon, entity: entities[0] };
-  if (states.every((s) => s === undefined)) return { ...base, tone: "neutral", detail: "Offline", control: null };
+  if (states.every((s) => s === undefined))
+    return { ...base, tone: "neutral", detail: "Offline", control: { kind: "switch", on: false, entities, disabled: true } };
   const on = states.some((s) => s === "on");
 
   let detail: string;
@@ -204,8 +205,10 @@ export function coverRow(r: StateReader, row: CoverRowConfig): RowView {
         control: canStop ? button("Stop", "stop_cover", false) : null,
       };
     }
+    case undefined:
+      return { ...base, icon: garage(false), tone: "neutral", detail: "Offline", control: { ...button("Open", "open_cover"), disabled: true } };
     default:
-      return { ...base, icon: garage(false), tone: state === undefined ? "neutral" : "warning", detail: state === undefined ? "Offline" : state, control: null };
+      return { ...base, icon: garage(false), tone: "warning", detail: state, control: null };
   }
 }
 
@@ -220,7 +223,7 @@ export function hotWaterRow(r: StateReader, row: HotWaterRowConfig): RowView {
     tone: v.tone,
     detail,
     entity: c.pump,
-    control: v.state === "offline" ? null : { kind: "switch", on: v.enabled, entities: [c.enable] },
+    control: { kind: "switch", on: v.enabled, entities: [c.enable], disabled: v.state === "offline" },
   };
 }
 
