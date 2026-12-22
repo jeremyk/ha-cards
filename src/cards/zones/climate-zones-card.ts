@@ -24,6 +24,10 @@ export interface ZoneRowConfig extends Omit<ZoneConfig, "type" | "boxes" | "togg
  *     climate: climate.first_floor
  *     room: sensor.first_floor_room_average
  *     heating: binary_sensor.first_floor_pump_on
+ *   - name: Bedroom
+ *     climate: climate.master_bedroom_thermostat
+ *     demand: sensor.master_bedroom_thermostat_pi_heating_demand
+ *     reason: sensor.master_bedroom_heat_reason   # "floor warm" on the status line
  * ```
  */
 export interface ZonesConfig extends CardConfig {
@@ -128,7 +132,9 @@ export class ClimateZonesCard extends BaseCard<ZonesConfig> {
     const pending = this.pending.get(z.climate);
     const shown = pending ?? v.target;
     const limits = v.limits;
-    const status = `${v.headline}${v.demandPct !== null ? ` · ${v.demandPct}%` : v.detail ? ` · ${v.detail}` : ""}`;
+    // Compact: demand as a bare percentage, then the reason; otherwise the full detail (which ends with the reason)
+    const parts = v.demandPct !== null ? [`${v.demandPct}%`, v.reason] : [v.detail];
+    const status = [v.headline, ...parts].filter(Boolean).join(" · ");
     return listRow({
       icon: z.icon ?? "mdi:thermostat",
       tone: v.tone,

@@ -103,6 +103,35 @@ describe("mini splits in the zone model", () => {
   });
 });
 
+describe("heat reason in the zone model", () => {
+  const bedroom = (hvac: string, reason: string | undefined, demand = "45") =>
+    zoneView(
+      new StateReader(
+        statesOf({
+          "climate.mbr": { state: hvac, attributes: { current_temperature: 66, temperature: 72, min_temp: 41, max_temp: 86, hvac_action: hvac === "off" ? "off" : "heating" } },
+          "sensor.mbr_demand": { state: demand, attributes: { unit_of_measurement: "%" } },
+          ...(reason === undefined ? {} : { "sensor.mbr_reason": reason }),
+        }),
+        NOW,
+      ),
+      { climate: "climate.mbr", demand: "sensor.mbr_demand", reason: "sensor.mbr_reason" },
+    );
+
+  it("adds the reason after the demand", () => {
+    expect(bedroom("heat", "floor warm")).toMatchObject({ headline: "Heating", detail: "demand 45% · floor warm", reason: "floor warm", demandPct: 45 });
+  });
+
+  it("hides none, missing and unavailable reasons", () => {
+    for (const reason of ["none", "unavailable", undefined]) {
+      expect(bedroom("heat", reason)).toMatchObject({ detail: "demand 45%", reason: null });
+    }
+  });
+
+  it("never shows a reason while the zone is off", () => {
+    expect(bedroom("off", "floor warm")).toMatchObject({ detail: "", reason: null });
+  });
+});
+
 describe("outdoorTemp", () => {
   const r = new StateReader(
     statesOf({ "weather.home": { state: "rainy", attributes: { temperature: 42 } }, "sensor.out": { state: "43.6", attributes: F } }),
@@ -158,6 +187,21 @@ describe("cards", () => {
     const rows = [...root.querySelectorAll(".list-row")].map((z) => z.textContent!.replace(/\s+/g, " ").trim());
     expect(rows[0]).toMatch(/Loft Off 68°$/);
     expect(rows[1]).toMatch(/Garage Heat · fan medium 66° − 62.5° \+/);
+  });
+
+  it("climate-zones-card puts the reason after the demand", async () => {
+    const states = statesOf({
+      ...ZONES,
+      "climate.mbr": { state: "heat", attributes: { current_temperature: 66.2, temperature: 72, min_temp: 41, max_temp: 86, target_temp_step: 0.5, hvac_action: "heating" } },
+      "sensor.mbr_demand": { state: "45", attributes: {} },
+      "sensor.mbr_reason": "floor warm",
+    });
+    const { root } = await mount<ClimateZonesCard>(
+      "climate-zones-card",
+      { zones: [{ name: "Bedroom", climate: "climate.mbr", demand: "sensor.mbr_demand", reason: "sensor.mbr_reason" }] },
+      states,
+    );
+    expect(root.querySelector(".list-row")!.textContent!.replace(/\s+/g, " ")).toContain("Bedroom Heating · 45% · floor warm");
   });
 
   it("climate-zones-card sends one target per zone after quick presses", async () => {
