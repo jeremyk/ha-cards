@@ -1,0 +1,279 @@
+import { css, html, nothing, svg, type TemplateResult } from "lit";
+import { BaseCard, registerCard } from "../../lib/base-card";
+import { segmented, stepper, textLines } from "../../lib/components";
+import { setting } from "../../lib/format";
+import { PendingValues } from "../../lib/pending-values";
+import { baseStyles, componentStyles } from "../../lib/styles";
+import { stepTarget } from "../zone/model";
+import { DIAL_DEFAULTS, type DialConfig } from "./config";
+import { arcPath, dialPoint, dialView, type Band } from "./model";
+
+const RADIUS = 82;
+
+/**
+ * A thermostat as a dial: room temperature in the middle, the target and (when a
+ * setback is on) the controller's aim as markers, the heat still to come as a glowing
+ * band while heating. The dial is display only; − / + below it set the target.
+ * Sections for `hide`: modes, lines.
+ */
+export class ThermostatDialCard extends BaseCard<DialConfig> {
+  static override styles = [
+    baseStyles,
+    componentStyles,
+    css`
+      .dial {
+        position: relative;
+        width: 100%;
+        max-width: 260px;
+        margin: 0 auto;
+        cursor: pointer;
+      }
+      .dial svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      /* Soft warm light behind the dial while heat is flowing */
+      .dial::before {
+        content: "";
+        position: absolute;
+        inset: 8%;
+        border-radius: 50%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--tone-warning) 30%, transparent) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 1.5s ease;
+        pointer-events: none;
+      }
+      .heating .dial::before {
+        opacity: 1;
+        animation: breathe 4s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 0.65;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .heating .dial::before {
+          animation: none;
+        }
+      }
+      .track {
+        stroke: var(--divider-color);
+      }
+      .track,
+      .band {
+        fill: none;
+        stroke-width: 12;
+        stroke-linecap: round;
+      }
+      .band.setback {
+        stroke: var(--tone-info);
+        opacity: 0.45;
+      }
+      .band.heat {
+        stroke: var(--tone-warning);
+        filter: drop-shadow(0 0 5px var(--tone-warning));
+      }
+      .marker.target {
+        fill: var(--card-background-color, var(--ha-card-background, #fff));
+        stroke: var(--primary-text-color);
+        stroke-width: 3;
+      }
+      .marker.aim {
+        fill: var(--tone-info);
+        stroke: var(--card-background-color, var(--ha-card-background, #fff));
+        stroke-width: 2;
+      }
+      .marker.room {
+        stroke: var(--tone);
+        stroke-width: 3.5;
+        stroke-linecap: round;
+      }
+      /* Outline so the tick still shows on top of the heat band */
+      .marker.room-edge {
+        stroke: var(--card-background-color, var(--ha-card-background, #fff));
+        stroke-width: 7;
+        stroke-linecap: round;
+      }
+      .end {
+        fill: var(--secondary-text-color);
+        font-size: 10px;
+      }
+      .center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        pointer-events: none;
+        padding-top: 4px;
+      }
+      .room {
+        font-size: 46px;
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .state {
+        margin-top: 6px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--tone);
+      }
+      .target-line {
+        margin-top: 2px;
+        font-size: 13px;
+        color: var(--secondary-text-color);
+      }
+      .detail {
+        margin: -6px 0 4px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--secondary-text-color);
+        min-height: 1.2em;
+      }
+      .controls {
+        display: flex;
+        justify-content: center;
+        margin-top: 4px;
+      }
+      .controls .step {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+      }
+      .controls .step-value {
+        min-width: 64px;
+        font-size: 17px;
+      }
+      .dimmed svg,
+      .dimmed .center {
+        opacity: 0.45;
+      }
+    `,
+  ];
+
+  private pending = new PendingValues(
+    (_climate, temperature) =>
+      this.callService("climate", "set_temperature", { entity_id: this.config!.climate, temperature }),
+    () => this.requestUpdate(),
+  );
+
+  protected defaultConfig() {
+    return DIAL_DEFAULTS as Omit<DialConfig, "type">;
+  }
+
+  override setConfig(config: Partial<DialConfig> & { type: string }): void {
+    if (!config?.climate) throw new Error("This card needs a climate entity");
+    super.setConfig(config);
+  }
+
+  static getStubConfig(_hass: unknown, entities: string[]) {
+    return { climate: entities.find((e) => e.startsWith("climate.")) ?? "climate.example" };
+  }
+
+  override getCardSize() {
+    return 6;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.pending.clear();
+  }
+
+  private band(b: Band | null, cls: string) {
+    return b ? svg`<path class="band ${cls}" d=${arcPath(b.from, b.to, RADIUS)}></path>` : nothing;
+  }
+
+  private dot(at: number | null, cls: string, r: number) {
+    if (at === null) return nothing;
+    const [x, y] = dialPoint(at, RADIUS);
+    return svg`<circle class="marker ${cls}" cx=${x.toFixed(2)} cy=${y.toFixed(2)} r=${r}></circle>`;
+  }
+
+  protected override render(): TemplateResult {
+    const c = this.config!;
+    const v = dialView(this.reader(), c);
+    const pending = this.pending.get(c.climate);
+    const shown = pending ?? v.target;
+    const limits = v.limits;
+    const offline = v.mode === "offline";
+
+    // The room reading: a short tick across the track, in the status colour
+    let roomTick: unknown = nothing;
+    if (v.roomAt !== null) {
+      const [x1, y1] = dialPoint(v.roomAt, RADIUS - 11);
+      const [x2, y2] = dialPoint(v.roomAt, RADIUS + 11);
+      const line = (cls: string) =>
+        svg`<line class="marker ${cls}" x1=${x1.toFixed(2)} y1=${y1.toFixed(2)} x2=${x2.toFixed(2)} y2=${y2.toFixed(2)}></line>`;
+      roomTick = [line("room-edge"), line("room")];
+    }
+    const [lx, ly] = dialPoint(0, RADIUS + 4);
+    const [hx, hy] = dialPoint(1, RADIUS + 4);
+
+    const control =
+      limits && shown !== null
+        ? stepper({
+            label: "target",
+            value: `${setting(shown)}°`,
+            pending: pending !== undefined,
+            onDown: () => this.pending.set(c.climate, stepTarget(shown, -1, limits)),
+            onUp: () => this.pending.set(c.climate, stepTarget(shown, 1, limits)),
+          })
+        : stepper({ label: "target", value: shown === null ? "–" : `${setting(shown)}°`, disabled: true, onDown: () => {}, onUp: () => {} });
+
+    const { lines } = v.extras;
+    return html`
+      <ha-card class="${v.heating ? "heating" : ""} ${v.dimmed ? "dimmed" : ""}" style="--tone: var(--tone-${v.tone})">
+        ${this.titleRow()}
+        <div class="dial" @click=${() => this.moreInfo(c.climate)}>
+          <svg viewBox="0 0 200 200" role="img" aria-label="${v.roomText}, ${v.headline}${v.aimLine ? `, ${v.aimLine}` : ""}">
+            <path class="track" d=${arcPath(0, 1, RADIUS)}></path>
+            ${this.band(v.setbackBand, "setback")} ${this.band(v.heatBand, "heat")} ${roomTick}
+            ${this.dot(v.aimAt, "aim", 6)} ${this.dot(v.targetAt, "target", 7.5)}
+            <text class="end" x=${lx.toFixed(1)} y=${(ly + 16).toFixed(1)} text-anchor="middle">${v.minLabel}</text>
+            <text class="end" x=${hx.toFixed(1)} y=${(hy + 16).toFixed(1)} text-anchor="middle">${v.maxLabel}</text>
+          </svg>
+          <div class="center">
+            <div class="room">${v.roomText}</div>
+            <div class="state">${v.headline}</div>
+            ${v.aimLine ? html`<div class="target-line">${v.aimLine}</div>` : nothing}
+          </div>
+        </div>
+        <div class="detail">${v.detail}</div>
+        <div class="controls">${control}</div>
+        ${v.modes.length && this.shows("modes")
+          ? segmented({
+              label: "Mode",
+              disabled: offline,
+              options: v.modes.map((m) => ({
+                label: m.label,
+                active: m.active,
+                onTap: () => this.callService("climate", "set_hvac_mode", { entity_id: c.climate, hvac_mode: m.value }),
+              })),
+            })
+          : nothing}
+        ${lines.length && this.shows("lines")
+          ? html`<div class="info">${textLines(lines.map((l) => ({ ...l, onTap: () => this.moreInfo(l.entity) })))}</div>`
+          : nothing}
+      </ha-card>
+    `;
+  }
+}
+
+registerCard("thermostat-dial-card", ThermostatDialCard, {
+  name: "Thermostat dial card",
+  description: "A thermostat as a dial: room temperature, target and setback markers, glow while heating",
+});

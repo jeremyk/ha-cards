@@ -8,6 +8,7 @@ new card is mostly layout and entity names.
 | `custom:hrv-status-card` | Zehnder HRV fan level and status, boost/away/auto-boost controls, auto-boost triggers, unit health and heat recovery |
 | `custom:climate-zone-card` | One climate zone (radiant thermostat or mini split): room temperature, target stepper, status, plus optional boxes, toggles and text lines. `radiant-zone-card` is the same card under its original name |
 | `custom:climate-zones-card` | Several zones in one card, one row each: name and status, room temperature, target −/+ |
+| `custom:thermostat-dial-card` | One thermostat as a display-only dial: room temperature in the middle, target and setback (aim) markers, a glowing heat band while heating; target −/+ below |
 | `custom:presence-card` | Who's home and which rooms are occupied, with how long |
 | `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
 | `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
@@ -25,6 +26,7 @@ full on one dashboard and slim on another:
 | hrv-status-card | `buttons`, `toggles`, `triggers`, `unit` (`compact: true` = hide toggles, triggers, unit) |
 | climate-zone-card | `modes`, `fans`, `toggles`, `boxes`, `lines` |
 | climate-zones-card | `outdoor` |
+| thermostat-dial-card | `modes`, `lines` |
 | hot-water-card | `toggle`, `schedule`, `readings`, `setpoints` |
 | presence-card | `people`, `rooms` |
 | space-card | `readings`, `verdict`, `bars`, `rows`, `settings`, `energy` |
@@ -125,6 +127,30 @@ zones:
 Each zone takes the same `climate`, `room`, `demand`, `heating` and `icon` keys
 as the single-zone card. Off zones show no stepper; tapping a row opens the
 thermostat.
+
+## Thermostat dial card
+
+```yaml
+type: custom:thermostat-dial-card
+climate: climate.first_floor
+room: sensor.first_floor_room_average
+heating: binary_sensor.first_floor_pump_on
+aim: sensor.first_floor_room_aim         # optional: the target the controller really uses
+reason: sensor.first_floor_heat_reason   # optional: e.g. "away −2.6°F" under the dial
+dial_min: 62                             # temperatures at the dial's ends (default 62–78)
+dial_max: 78
+lines:
+  - entity: input_text.first_floor_direct_plan
+    label: Plan
+```
+
+The dial only shows readings. The room temperature is the big number and a tick on the arc.
+The target is the ring marker. While heat is flowing, the room-to-target stretch is an orange
+band and the dial glows. When `aim` differs from the target (a setback, Power Save), it gets
+its own blue marker, the gap is shaded, "aiming 69.4°" shows under the status, and the heat
+band runs only up to the aim. The target is set with − / + below the dial; tapping the dial
+opens the thermostat. It takes the zone card's other keys too (`demand`, `icon`,
+`hvac_modes`, `lines`).
 
 ## Hot water card
 
