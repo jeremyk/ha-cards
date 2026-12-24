@@ -39,7 +39,7 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
         position: relative;
         width: 100%;
         max-width: 338px;
-        margin: -22px auto 0;
+        margin: 2px auto 0;
         cursor: pointer;
       }
       .dial svg {
@@ -84,7 +84,13 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
       .band {
         fill: none;
         stroke-width: 18;
+      }
+      .track {
         stroke-linecap: round;
+      }
+      /* Flat ends, so a band stops under the tick that bounds it */
+      .band {
+        stroke-linecap: butt;
       }
       .band.setback {
         stroke: var(--tone-info);
@@ -94,18 +100,35 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
         stroke: var(--tone-warning);
         filter: drop-shadow(0 0 5px var(--tone-warning));
       }
+      /* The bar the heat works toward (the target, or the aim while set back) takes the
+         status colour, orange heating or green idle. The room tick is white like the
+         big room number and sits under it. */
       .marker.target {
-        fill: var(--card-background-color, var(--ha-card-background, #fff));
-        stroke: var(--primary-text-color);
-        stroke-width: 3.5;
+        stroke: var(--tone);
+        stroke-width: 4;
+        stroke-linecap: round;
+      }
+      .marker.target-edge {
+        stroke: var(--card-background-color, var(--ha-card-background, #fff));
+        stroke-width: 8;
+        stroke-linecap: butt;
+      }
+      /* While set back, the normal target turns blue */
+      .marker.target.set-back {
+        stroke: var(--tone-info);
       }
       .marker.aim {
-        fill: var(--tone-info);
+        stroke: var(--tone);
+        stroke-width: 4;
+        stroke-linecap: round;
+      }
+      .marker.aim-edge {
         stroke: var(--card-background-color, var(--ha-card-background, #fff));
-        stroke-width: 2;
+        stroke-width: 8;
+        stroke-linecap: butt;
       }
       .marker.room {
-        stroke: var(--tone);
+        stroke: var(--primary-text-color);
         stroke-width: 3.5;
         stroke-linecap: round;
       }
@@ -211,10 +234,17 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
     return b ? svg`<path class="band ${cls}" d=${arcPath(b.from, b.to, RADIUS)}></path>` : nothing;
   }
 
-  private dot(at: number | null, cls: string, r: number) {
+
+  /** A bar across the track at `at`: `half` either side of the arc, outlined out to `edge` */
+  private tick(at: number | null, cls: string, half: number, edge: number) {
     if (at === null) return nothing;
-    const [x, y] = dialPoint(at, RADIUS);
-    return svg`<circle class="marker ${cls}" cx=${x.toFixed(2)} cy=${y.toFixed(2)} r=${r}></circle>`;
+    const [name, ...mods] = cls.split(" ");
+    const line = (c: string, h: number) => {
+      const [x1, y1] = dialPoint(at, RADIUS - h);
+      const [x2, y2] = dialPoint(at, RADIUS + h);
+      return svg`<line class="marker ${c}" x1=${x1.toFixed(2)} y1=${y1.toFixed(2)} x2=${x2.toFixed(2)} y2=${y2.toFixed(2)}></line>`;
+    };
+    return [line(`${name}-edge`, edge), line([name, ...mods].join(" "), half)];
   }
 
   protected override render(): TemplateResult {
@@ -225,15 +255,11 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
     const limits = v.limits;
     const offline = v.mode === "offline";
 
-    // The room reading: a short tick across the track, in the status colour
-    let roomTick: unknown = nothing;
-    if (v.roomAt !== null) {
-      const [x1, y1] = dialPoint(v.roomAt, RADIUS - 13);
-      const [x2, y2] = dialPoint(v.roomAt, RADIUS + 13);
-      const line = (cls: string) =>
-        svg`<line class="marker ${cls}" x1=${x1.toFixed(2)} y1=${y1.toFixed(2)} x2=${x2.toFixed(2)} y2=${y2.toFixed(2)}></line>`;
-      roomTick = [line("room-edge"), line("room")];
-    }
+    // The room reading: a tick across the track in the status colour, a little longer
+    // than the track is wide. The target: a bar that stays inside the track.
+    const roomTick = this.tick(v.roomAt, "room", 13, 13);
+    const targetBar = this.tick(v.targetAt, v.aimAt !== null ? "target set-back" : "target", 7, 9);
+    const aimBar = this.tick(v.aimAt, "aim", 7, 9);
     const [lx, ly] = dialPoint(0, RADIUS);
     const [hx, hy] = dialPoint(1, RADIUS);
 
@@ -256,7 +282,7 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
           <svg viewBox="0 0 200 200" role="img" aria-label="${v.roomText}, ${v.headline}${v.aimLine ? `, ${v.aimLine}` : ""}">
             <path class="track" d=${arcPath(0, 1, RADIUS)}></path>
             ${this.band(v.setbackBand, "setback")} ${this.band(v.heatBand, "heat")} ${roomTick}
-            ${this.dot(v.aimAt, "aim", 6)} ${this.dot(v.targetAt, "target", 9)}
+            ${targetBar} ${aimBar}
             <text class="end" x=${lx.toFixed(1)} y=${ly.toFixed(1)} text-anchor="middle" dominant-baseline="central">${v.minLabel}</text>
             <text class="end" x=${hx.toFixed(1)} y=${hy.toFixed(1)} text-anchor="middle" dominant-baseline="central">${v.maxLabel}</text>
           </svg>

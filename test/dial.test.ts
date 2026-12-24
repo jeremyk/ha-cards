@@ -161,6 +161,7 @@ describe("thermostat-dial-card", () => {
     for (const s of ["71.6°", "Idle", "target", "72°", "Plan", "50% now"]) expect(text).toContain(s);
     expect(root.querySelector(".marker.target")).not.toBeNull();
     expect(root.querySelector(".marker.aim")).toBeNull();
+    expect(root.querySelector(".marker.set-back")).toBeNull();
     expect(root.querySelector("ha-card")!.classList.contains("heating")).toBe(false);
   });
 
@@ -175,8 +176,10 @@ describe("thermostat-dial-card", () => {
     const text = root.textContent!.replace(/\s+/g, " ");
     expect(text).toContain("aiming 69.4°");
     expect(text).toContain("away −2.6°F");
-    expect(root.querySelector(".marker.aim")).not.toBeNull();
+    expect(root.querySelector("line.marker.aim")).not.toBeNull();
     expect(root.querySelector(".band.setback")).not.toBeNull();
+    // The aim takes the white; the normal target is marked as set back (blue)
+    expect(root.querySelector("line.marker.target.set-back")).not.toBeNull();
   });
 
   it("puts the reason in the dial centre and the end temperatures in the arc ends", async () => {
@@ -187,6 +190,19 @@ describe("thermostat-dial-card", () => {
     const [lx, ly] = dialPoint(0, 82);
     expect(Number(ends[0].getAttribute("x"))).toBeCloseTo(lx, 0);
     expect(Number(ends[0].getAttribute("y"))).toBeCloseTo(ly, 0);
+  });
+
+  it("draws the target as a bar that stays inside the track", async () => {
+    const { root } = await mount(FIRST_FLOOR);
+    const bar = root.querySelector<SVGLineElement>("line.marker.target")!;
+    const len = Math.hypot(
+      Number(bar.getAttribute("x2")) - Number(bar.getAttribute("x1")),
+      Number(bar.getAttribute("y2")) - Number(bar.getAttribute("y1")),
+    );
+    // 14 long plus 2 of round cap at each end: 18, the track's width
+    expect(len).toBeCloseTo(14, 1);
+    const room = root.querySelector<SVGLineElement>("line.marker.room")!;
+    expect(Number(room.getAttribute("x1"))).not.toBeCloseTo(Number(bar.getAttribute("x1")), 1);
   });
 
   it("leaves out the reason line when there is none", async () => {
