@@ -19,19 +19,32 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
     baseStyles,
     componentStyles,
     css`
+      .notices {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 10px 0 4px;
+      }
+      .alerts {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        color: var(--tone-danger);
+        background: color-mix(in srgb, var(--tone-danger) 14%, transparent);
+      }
       .alert {
         display: flex;
         align-items: center;
         gap: 8px;
         font-size: 13px;
         font-weight: 500;
-        padding: 6px 10px;
-        margin-bottom: 8px;
-        border-radius: 8px;
-        color: var(--tone-danger);
-        background: color-mix(in srgb, var(--tone-danger) 14%, transparent);
         cursor: pointer;
         --mdc-icon-size: 16px;
+      }
+      .alert ha-icon {
+        flex: none;
       }
       .top {
         display: flex;
@@ -135,20 +148,25 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       }
       .outlook {
         font-size: 13px;
-        margin: 10px 0 4px;
         padding: 6px 10px;
         border-radius: 8px;
         color: var(--tone);
         background: color-mix(in srgb, var(--tone) 13%, transparent);
       }
-      .fc {
-        margin-top: 6px;
+      .fc,
+      .radar,
+      .panel-empty {
+        margin-top: 8px;
+        height: 186px;
+        display: flex;
+        flex-direction: column;
       }
       .fc-head,
       .fc-rain {
         display: grid;
         grid-template-columns: repeat(var(--n), 1fr);
         text-align: center;
+        flex: none;
       }
       .fc-head > div {
         font-size: 12px;
@@ -163,10 +181,10 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       }
       .fc-plot {
         position: relative;
-        height: 92px;
+        flex: 1;
+        min-height: 0;
         border-bottom: 1px solid var(--faint-line);
       }
-      /* Rain rises from the axis behind the temperature lines */
       .fc-plot .bar {
         position: absolute;
         bottom: 0;
@@ -194,21 +212,34 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       .fc-plot path.lo {
         stroke: var(--tone-info);
       }
+      .dot {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--tone-warning);
+        box-shadow: 0 0 0 1.5px var(--card-background-color, var(--ha-card-background, #1c1c1e));
+        pointer-events: none;
+      }
+      .dot.lo {
+        background: var(--tone-info);
+      }
       .pt {
         position: absolute;
-        transform: translate(-50%, -125%);
+        transform: translate(-50%, calc(-100% - 6px));
         font-size: 12.5px;
         font-weight: 500;
         white-space: nowrap;
       }
       .pt.lo {
-        transform: translate(-50%, 25%);
+        transform: translate(-50%, 6px);
         font-weight: 400;
         color: var(--secondary-text-color);
       }
       .fc-rain > div {
         min-height: 14px;
-        padding-top: 2px;
+        padding-top: 3px;
         font-size: 10.5px;
         color: var(--tone-info);
       }
@@ -217,6 +248,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         opacity: 0.55;
       }
       .cap {
+        flex: none;
         display: flex;
         justify-content: space-between;
         font-size: 11px;
@@ -225,19 +257,21 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       }
       .map {
         position: relative;
+        flex: 1;
+        min-height: 0;
         width: 100%;
-        aspect-ratio: 1;
-        margin-top: 10px;
         border-radius: 10px;
         overflow: hidden;
         background: #1e1e20;
-        /* One finger still scrolls the page; two fingers pinch the map */
         touch-action: pan-y;
         user-select: none;
       }
       .layers {
         position: absolute;
-        inset: 0;
+        left: 0;
+        top: 50%;
+        width: 100%;
+        aspect-ratio: 1;
         transform-origin: 50% 50%;
       }
       .map img {
@@ -261,8 +295,8 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         position: absolute;
         left: 50%;
         top: 50%;
-        width: 50%;
-        height: 50%;
+        width: 33.333%;
+        height: 33.333%;
         transform: translate(-50%, -50%);
         border: 1px dashed rgba(255, 255, 255, 0.25);
         border-radius: 50%;
@@ -437,11 +471,6 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
     return html`
       <ha-card>
         ${this.titleRow()}
-        ${v.alerts.map(
-          (a) => html`<div class="alert" @click=${() => (a.url ? window.open(a.url, "_blank") : this.moreInfo(c.alerts))}>
-            <ha-icon .icon=${"mdi:alert"}></ha-icon>${a.text}
-          </div>`,
-        )}
         <div class="top">
           <div class="lead" @click=${() => this.moreInfo(c.entity)}>
             <div class="w-icon"><ha-icon .icon=${v.icon}></ha-icon>${v.condition}</div>
@@ -458,7 +487,20 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
             ${v.sun ? html`<span><ha-icon .icon=${"mdi:weather-sunset-up"}></ha-icon>${v.sun}</span>` : nothing}
           </div>
         </div>
-        ${v.outlook ? html`<div class="outlook" style="--tone: var(--tone-${v.outlook.tone})">${v.outlook.text}</div>` : nothing}
+        ${v.alerts.length || v.outlook
+          ? html`<div class="notices">
+              ${v.alerts.length
+                ? html`<div class="alerts">
+                    ${v.alerts.map(
+                      (a) => html`<div class="alert" @click=${() => (a.url ? window.open(a.url, "_blank") : this.moreInfo(c.alerts))}>
+                        <ha-icon .icon=${"mdi:alert"}></ha-icon><span>${a.text}</span>
+                      </div>`,
+                    )}
+                  </div>`
+                : nothing}
+              ${v.outlook ? html`<div class="outlook" style="--tone: var(--tone-${v.outlook.tone})">${v.outlook.text}</div>` : nothing}
+            </div>`
+          : nothing}
         <div class="tabs" role="tablist">
           ${PANELS.map(
             (p) => html`<button role="tab" aria-selected=${this.panel === p.key ? "true" : "false"} @click=${() => this.show(p.key)}>
@@ -473,9 +515,11 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
 
   /** Columns of label and icon, temperature lines with values, rain bars underneath. */
   private chart(cols: ChartColumn[], unit: string): TemplateResult {
-    if (!cols.length) return html`<div class="cap"><span>Forecast loading…</span></div>`;
+    if (!cols.length) return html`<div class="panel-empty"><div class="cap"><span>Forecast loading…</span></div></div>`;
     const g = chartGeometry(cols, unit);
     const n = cols.length;
+    const dot = (p: [number, number] | null, cls: string) =>
+      p ? html`<i class="dot ${cls}" style="left: ${p[0] / n}%; top: ${p[1]}%"></i>` : nothing;
     const label = (p: [number, number] | null, t: number | null, cls: string) =>
       p ? html`<span class="pt ${cls}" style="left: ${p[0] / n}%; top: ${p[1]}%">${deg(t)}</span>` : nothing;
     return html`
@@ -491,6 +535,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
             <path class="hi" d=${smoothPath(g.high)}></path>
             <path class="lo" d=${smoothPath(g.low)}></path>
           </svg>
+          ${cols.map((_, i) => dot(g.high[i], "hi"))} ${cols.map((_, i) => dot(g.low[i], "lo"))}
           ${cols.map((c, i) => label(g.high[i], c.high, "hi"))} ${cols.map((c, i) => label(g.low[i], c.low, "lo"))}
         </div>
         <div class="fc-rain">${cols.map((c) => html`<div class=${c.dry ? "dry" : ""}>${c.rainText}</div>`)}</div>
@@ -503,7 +548,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
     const home = this.hass?.states["zone.home"]?.attributes as { latitude?: number; longitude?: number } | undefined;
     const lat = c.latitude ?? home?.latitude;
     const lon = c.longitude ?? home?.longitude;
-    if (lat === undefined || lon === undefined) return html`<div class="cap"><span>Set latitude and longitude for the radar</span></div>`;
+    if (lat === undefined || lon === undefined) return html`<div class="panel-empty"><div class="cap"><span>Set latitude and longitude for the radar</span></div></div>`;
     const miles = this.miles();
     const g = radarGeometry(lat, lon, miles);
     const times = radarTimes(Date.now());
@@ -539,28 +584,30 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
     const clock = (t: number) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", "a").replace(" PM", "p");
     const latest = this.frame === times.length - 1;
     return html`
-      <div
-        class="map"
-        @pointerdown=${(e: PointerEvent) => this.onPointerDown(e)}
-        @pointermove=${(e: PointerEvent) => this.onPointerMove(e)}
-        @pointerup=${(e: PointerEvent) => this.onPointerUp(e)}
-        @pointercancel=${(e: PointerEvent) => this.onPointerUp(e)}
-      >
-        <div class="layers" style="transform: scale(${this.pinchScale})">
-          ${tile("World_Dark_Gray_Base")}
-          ${times.map((t, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${radarUrl(t)} alt="" @load=${shown} @error=${hidden} />`)}
-          ${tile("World_Dark_Gray_Reference")}
-          <div class="ring"></div>
+      <div class="radar">
+        <div
+          class="map"
+          @pointerdown=${(e: PointerEvent) => this.onPointerDown(e)}
+          @pointermove=${(e: PointerEvent) => this.onPointerMove(e)}
+          @pointerup=${(e: PointerEvent) => this.onPointerUp(e)}
+          @pointercancel=${(e: PointerEvent) => this.onPointerUp(e)}
+        >
+          <div class="layers" style="transform: translateY(-50%) scale(${this.pinchScale})">
+            ${tile("World_Dark_Gray_Base")}
+            ${times.map((t, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${radarUrl(t)} alt="" @load=${shown} @error=${hidden} />`)}
+            ${tile("World_Dark_Gray_Reference")}
+            <div class="ring"></div>
+          </div>
+          <div class="home"></div>
+          <div class="zoom">
+            <button aria-label="Zoom in" @click=${() => this.zoomTo(miles / 1.5)}><ha-icon .icon=${"mdi:plus"}></ha-icon></button>
+            <button aria-label="Zoom out" @click=${() => this.zoomTo(miles * 1.5)}><ha-icon .icon=${"mdi:minus"}></ha-icon></button>
+          </div>
         </div>
-        <div class="home"></div>
-        <div class="zoom">
-          <button aria-label="Zoom in" @click=${() => this.zoomTo(miles / 1.5)}><ha-icon .icon=${"mdi:plus"}></ha-icon></button>
-          <button aria-label="Zoom out" @click=${() => this.zoomTo(miles * 1.5)}><ha-icon .icon=${"mdi:minus"}></ha-icon></button>
+        <div class="cap">
+          <span>${clock(times[this.frame])}${latest ? " · latest" : ""} · ${miles} mi · ring ${Math.round(miles / 3)} mi</span>
+          <span>NOAA · Esri</span>
         </div>
-      </div>
-      <div class="cap">
-        <span>${clock(times[this.frame])}${latest ? " · latest" : ""} · ${miles} mi · ring ${Math.round(miles / 2)} mi</span>
-        <span>NOAA · Esri</span>
       </div>
     `;
   }

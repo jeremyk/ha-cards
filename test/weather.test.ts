@@ -99,7 +99,7 @@ describe("home-weather-card", () => {
       },
     };
     const card = document.createElement("home-weather-card") as unknown as HomeWeatherCard;
-    card.setConfig({ type: "custom:home-weather-card", entity: "weather.home" });
+    card.setConfig({ type: "custom:home-weather-card", entity: "weather.home", alerts: "sensor.nws_alerts" });
     card.hass = hass;
     document.body.appendChild(card);
     await card.updateComplete;
@@ -109,6 +109,11 @@ describe("home-weather-card", () => {
     const root = card.shadowRoot!;
     expect(root.querySelectorAll(".fc-head > div")).toHaveLength(3);
     expect(root.querySelectorAll(".pt.hi")).toHaveLength(3);
+    expect(root.querySelectorAll(".dot.hi")).toHaveLength(3);
+    expect(root.querySelectorAll(".dot.lo")).toHaveLength(3);
+    const notices = [...root.querySelectorAll(".notices > div")];
+    expect(notices.map((el) => el.className)).toEqual(["alerts", "outlook"]);
+    expect(root.querySelectorAll(".alerts .alert")).toHaveLength(1);
     expect(root.querySelector(".outlook")!.textContent).toContain("then rain");
     [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.includes("Radar"))!.click();
     await card.updateComplete;
@@ -136,7 +141,8 @@ describe("forecast chart geometry", () => {
     expect(g.high[0]![1]).toBeLessThan(g.low[0]![1]);
     expect(g.high.map((p) => p![0])).toEqual([50, 150]);
     expect(g.bars).toEqual([0, 1]);
-    expect(smoothPath(g.high)).toMatch(/^M50,[\d.]+ C100,/);
+    expect(smoothPath(g.high)).toMatch(/^M50,[\d.]+ C83\.3,/);
+    expect(smoothPath([[50, 80], [150, 50], [250, 20]])).toBe("M50,80.0 C83.3,70.0 116.7,60.0 150,50.0 C183.3,40.0 216.7,30.0 250,20.0");
     expect(smoothPath([null, [50, 10], null])).toBe("");
   });
 });
