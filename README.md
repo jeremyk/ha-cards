@@ -145,11 +145,11 @@ lines:
 ```
 
 The dial only shows readings. The room temperature is the big number and a tick on the arc.
-The target is a bar that stays inside the track. While heat is flowing, the room-to-target stretch is an orange
+The room tick is white, like the room number. The target is a bar that stays inside the track, in the status colour (orange heating, green idle). While heat is flowing, the room-to-target stretch is an orange
 band and the dial glows. When `aim` differs from the target (a setback, Power Save), it gets
 its own bar, the gap is shaded, "aiming 69.4°" shows under the status, and the heat
-band runs only up to the aim; the `reason` shows under that. While set back, the aim bar is
-white (what the heat is working toward) and the normal target turns blue. The dial's end temperatures sit
+band runs only up to the aim; the `reason` shows under that. While set back, the aim bar takes the
+status colour (it is what the heat works toward) and the normal target turns blue. The dial's end temperatures sit
 in the rounded ends of the arc, the target is set with − / + in the open bottom of the arc,
 and the `title` sits in the top-left corner beside the arc. Tapping the dial opens the thermostat. It takes the zone card's other keys too (`demand`, `icon`,
 `hvac_modes`, `lines`).

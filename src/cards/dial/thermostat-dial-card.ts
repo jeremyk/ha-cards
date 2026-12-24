@@ -100,9 +100,11 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
         stroke: var(--tone-warning);
         filter: drop-shadow(0 0 5px var(--tone-warning));
       }
-      /* The target: a bar across the track that stays inside it */
+      /* The bar the heat works toward (the target, or the aim while set back) takes the
+         status colour, orange heating or green idle. The room tick is white like the
+         big room number and sits under it. */
       .marker.target {
-        stroke: var(--primary-text-color);
+        stroke: var(--tone);
         stroke-width: 4;
         stroke-linecap: round;
       }
@@ -111,13 +113,12 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
         stroke-width: 8;
         stroke-linecap: butt;
       }
-      /* While set back, the aim is what the heat works toward, so it takes the white
-         and the normal target turns blue */
+      /* While set back, the normal target turns blue */
       .marker.target.set-back {
         stroke: var(--tone-info);
       }
       .marker.aim {
-        stroke: var(--primary-text-color);
+        stroke: var(--tone);
         stroke-width: 4;
         stroke-linecap: round;
       }
@@ -127,7 +128,7 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
         stroke-linecap: butt;
       }
       .marker.room {
-        stroke: var(--tone);
+        stroke: var(--primary-text-color);
         stroke-width: 3.5;
         stroke-linecap: round;
       }
