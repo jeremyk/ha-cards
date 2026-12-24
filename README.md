@@ -145,7 +145,7 @@ lines:
 ```
 
 The dial only shows readings. The room temperature is the big number and a tick on the arc.
-The target is the ring marker. While heat is flowing, the room-to-target stretch is an orange
+The target is a bar that stays inside the track. While heat is flowing, the room-to-target stretch is an orange
 band and the dial glows. When `aim` differs from the target (a setback, Power Save), it gets
 its own blue marker, the gap is shaded, "aiming 69.4°" shows under the status, and the heat
 band runs only up to the aim; the `reason` shows under that. The dial's end temperatures sit

@@ -189,6 +189,19 @@ describe("thermostat-dial-card", () => {
     expect(Number(ends[0].getAttribute("y"))).toBeCloseTo(ly, 0);
   });
 
+  it("draws the target as a bar that stays inside the track", async () => {
+    const { root } = await mount(FIRST_FLOOR);
+    const bar = root.querySelector<SVGLineElement>("line.marker.target")!;
+    const len = Math.hypot(
+      Number(bar.getAttribute("x2")) - Number(bar.getAttribute("x1")),
+      Number(bar.getAttribute("y2")) - Number(bar.getAttribute("y1")),
+    );
+    // 14 long plus 2 of round cap at each end: 18, the track's width
+    expect(len).toBeCloseTo(14, 1);
+    const room = root.querySelector<SVGLineElement>("line.marker.room")!;
+    expect(Number(room.getAttribute("x1"))).not.toBeCloseTo(Number(bar.getAttribute("x1")), 1);
+  });
+
   it("leaves out the reason line when there is none", async () => {
     const { root } = await mount(FIRST_FLOOR);
     expect(root.querySelector(".center .detail")).toBeNull();
