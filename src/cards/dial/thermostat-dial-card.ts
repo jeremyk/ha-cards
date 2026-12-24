@@ -105,12 +105,12 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
          big room number and sits under it. */
       .marker.target {
         stroke: var(--tone);
-        stroke-width: 4;
+        stroke-width: 2.5;
         stroke-linecap: round;
       }
       .marker.target-edge {
         stroke: var(--card-background-color, var(--ha-card-background, #fff));
-        stroke-width: 8;
+        stroke-width: 6;
         stroke-linecap: butt;
       }
       /* While set back, the normal target turns blue */
@@ -119,12 +119,12 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
       }
       .marker.aim {
         stroke: var(--tone);
-        stroke-width: 4;
+        stroke-width: 2.5;
         stroke-linecap: round;
       }
       .marker.aim-edge {
         stroke: var(--card-background-color, var(--ha-card-background, #fff));
-        stroke-width: 8;
+        stroke-width: 6;
         stroke-linecap: butt;
       }
       .marker.room {
@@ -190,6 +190,10 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
       .controls .step-value {
         min-width: 46px;
         font-size: 17px;
+        color: var(--tone);
+      }
+      .controls .stepper.pending .step-value {
+        color: var(--primary-color);
       }
       .dimmed svg,
       .dimmed .center {
@@ -258,8 +262,9 @@ export class ThermostatDialCard extends BaseCard<DialConfig> {
     // The room reading: a tick across the track in the status colour, a little longer
     // than the track is wide. The target: a bar that stays inside the track.
     const roomTick = this.tick(v.roomAt, "room", 13, 13);
-    const targetBar = this.tick(v.targetAt, v.aimAt !== null ? "target set-back" : "target", 7, 9);
-    const aimBar = this.tick(v.aimAt, "aim", 7, 9);
+    // Set-point bars are thinner than the room tick (2.5 vs 3.5) so they cover less of it
+    const targetBar = this.tick(v.targetAt, v.aimAt !== null ? "target set-back" : "target", 7.75, 9);
+    const aimBar = this.tick(v.aimAt, "aim", 7.75, 9);
     const [lx, ly] = dialPoint(0, RADIUS);
     const [hx, hy] = dialPoint(1, RADIUS);
 
