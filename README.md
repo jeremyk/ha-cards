@@ -8,7 +8,7 @@ new card is mostly layout and entity names.
 | `custom:hrv-status-card` | Zehnder HRV fan level and status, boost/away/auto-boost controls, auto-boost triggers, unit health and heat recovery |
 | `custom:climate-zone-card` | One climate zone (radiant thermostat or mini split): room temperature, target stepper, status, plus optional boxes, toggles and text lines. `radiant-zone-card` is the same card under its original name |
 | `custom:climate-zones-card` | Several zones in one card, one row each: name and status, room temperature, target −/+ |
-| `custom:thermostat-dial-card` | One thermostat as a display-only dial: room temperature in the middle, target and setback (aim) markers, a glowing heat band while heating; target −/+ below |
+| `custom:thermostat-dial-card` | One thermostat as a display-only dial: room temperature in the middle, target and setback (aim) markers, a glowing heat band while heating; target −/+ in the bottom of the arc |
 | `custom:presence-card` | Who's home and which rooms are occupied, with how long |
 | `custom:hot-water-card` | Hot water recirculation: what the pump is doing and why, on/off and schedule switches, readings, setpoints |
 | `custom:house-controls-card` | Things around the house, one row each: status, how long, and a switch or Open/Close button |
@@ -136,7 +136,7 @@ climate: climate.first_floor
 room: sensor.first_floor_room_average
 heating: binary_sensor.first_floor_pump_on
 aim: sensor.first_floor_room_aim         # optional: the target the controller really uses
-reason: sensor.first_floor_heat_reason   # optional: e.g. "away −2.6°F" under the dial
+reason: sensor.first_floor_heat_reason   # optional: e.g. "away −2.6°F" in the dial centre
 dial_min: 62                             # temperatures at the dial's ends (default 62–78)
 dial_max: 78
 lines:
@@ -148,8 +148,9 @@ The dial only shows readings. The room temperature is the big number and a tick 
 The target is the ring marker. While heat is flowing, the room-to-target stretch is an orange
 band and the dial glows. When `aim` differs from the target (a setback, Power Save), it gets
 its own blue marker, the gap is shaded, "aiming 69.4°" shows under the status, and the heat
-band runs only up to the aim. The target is set with − / + below the dial; tapping the dial
-opens the thermostat. It takes the zone card's other keys too (`demand`, `icon`,
+band runs only up to the aim; the `reason` shows under that. The dial's end temperatures sit
+in the rounded ends of the arc, the target is set with − / + in the open bottom of the arc,
+and the `title` sits in the top-left corner beside the arc. Tapping the dial opens the thermostat. It takes the zone card's other keys too (`demand`, `icon`,
 `hvac_modes`, `lines`).
 
 ## Hot water card

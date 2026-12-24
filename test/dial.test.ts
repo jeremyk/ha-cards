@@ -179,6 +179,21 @@ describe("thermostat-dial-card", () => {
     expect(root.querySelector(".band.setback")).not.toBeNull();
   });
 
+  it("puts the reason in the dial centre and the end temperatures in the arc ends", async () => {
+    const { root } = await mount(SET_BACK);
+    expect(root.querySelector(".center .detail")!.textContent).toContain("away −2.6°F");
+    const ends = [...root.querySelectorAll<SVGTextElement>("text.end")];
+    expect(ends.map((e) => e.textContent)).toEqual(["62°", "78°"]);
+    const [lx, ly] = dialPoint(0, 82);
+    expect(Number(ends[0].getAttribute("x"))).toBeCloseTo(lx, 0);
+    expect(Number(ends[0].getAttribute("y"))).toBeCloseTo(ly, 0);
+  });
+
+  it("leaves out the reason line when there is none", async () => {
+    const { root } = await mount(FIRST_FLOOR);
+    expect(root.querySelector(".center .detail")).toBeNull();
+  });
+
   it("sets the target from the stepper, not the dial", async () => {
     vi.useFakeTimers();
     const { card, calls, root } = await mount(FIRST_FLOOR);
