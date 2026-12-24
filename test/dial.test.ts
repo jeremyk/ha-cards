@@ -161,6 +161,7 @@ describe("thermostat-dial-card", () => {
     for (const s of ["71.6°", "Idle", "target", "72°", "Plan", "50% now"]) expect(text).toContain(s);
     expect(root.querySelector(".marker.target")).not.toBeNull();
     expect(root.querySelector(".marker.aim")).toBeNull();
+    expect(root.querySelector(".marker.set-back")).toBeNull();
     expect(root.querySelector("ha-card")!.classList.contains("heating")).toBe(false);
   });
 
@@ -175,8 +176,10 @@ describe("thermostat-dial-card", () => {
     const text = root.textContent!.replace(/\s+/g, " ");
     expect(text).toContain("aiming 69.4°");
     expect(text).toContain("away −2.6°F");
-    expect(root.querySelector(".marker.aim")).not.toBeNull();
+    expect(root.querySelector("line.marker.aim")).not.toBeNull();
     expect(root.querySelector(".band.setback")).not.toBeNull();
+    // The aim takes the white; the normal target is marked as set back (blue)
+    expect(root.querySelector("line.marker.target.set-back")).not.toBeNull();
   });
 
   it("puts the reason in the dial centre and the end temperatures in the arc ends", async () => {
