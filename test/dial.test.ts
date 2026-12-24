@@ -199,8 +199,8 @@ describe("thermostat-dial-card", () => {
       Number(bar.getAttribute("x2")) - Number(bar.getAttribute("x1")),
       Number(bar.getAttribute("y2")) - Number(bar.getAttribute("y1")),
     );
-    // 14 long plus 2 of round cap at each end: 18, the track's width
-    expect(len).toBeCloseTo(14, 1);
+    // 15.5 long plus 1.25 of round cap at each end: 18, the track's width
+    expect(len).toBeCloseTo(15.5, 1);
     const room = root.querySelector<SVGLineElement>("line.marker.room")!;
     expect(Number(room.getAttribute("x1"))).not.toBeCloseTo(Number(bar.getAttribute("x1")), 1);
   });
