@@ -40,6 +40,11 @@ describe("fillDown", () => {
     expect(fillDown([900, 100, 100], 3, 8)).toEqual([0, 1, 2]);
   });
 
+  it("leaves a spare column empty on the right, not the left", () => {
+    // The Outside tab: two sections and one that holds only pop-ups
+    expect(fillDown([276, 346, 0], 3, 16).slice(0, 2)).toEqual([0, 1]);
+  });
+
   it("gives every card a column, hidden ones included", () => {
     expect(fillDown([0, 100, 0, 100, 0], 2, 8)).toHaveLength(5);
     expect(fillDown([0, 0], 1, 8)).toEqual([0, 0]);
@@ -50,6 +55,10 @@ describe("fillDown", () => {
 describe("stack", () => {
   it("puts each card under the one before it in its column", () => {
     expect(stack([150, 400, 300], [0, 0, 1], 8)).toEqual({ tops: [0, 158, 0], height: 558 });
+  });
+
+  it("measures the page when a column is empty", () => {
+    expect(stack([276, 346], [1, 2], 16).height).toBe(346);
   });
 
   it("gives hidden cards no space", () => {
