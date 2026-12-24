@@ -271,7 +271,7 @@ export function chartGeometry(cols: ChartColumn[], unit: string): ChartGeometry 
   };
 }
 
-/** A smooth SVG path through the points (gaps break the line). */
+/** A monotone smooth SVG path through the points (gaps break the line). */
 export function smoothPath(points: Array<[number, number] | null>): string {
   const runs: Array<Array<[number, number]>> = [[]];
   for (const p of points) {
@@ -281,12 +281,40 @@ export function smoothPath(points: Array<[number, number] | null>): string {
   return runs
     .filter((r) => r.length > 1)
     .map((r) => {
+      const n = r.length;
+      const dx: number[] = [];
+      const s: number[] = [];
+      for (let i = 0; i < n - 1; i++) {
+        const d = r[i + 1][0] - r[i][0];
+        dx.push(d);
+        s.push((r[i + 1][1] - r[i][1]) / d);
+      }
+      const m = new Array<number>(n).fill(0);
+      if (n === 2) {
+        m[0] = s[0];
+        m[1] = s[0];
+      } else {
+        for (let i = 1; i < n - 1; i++) {
+          if (s[i - 1] * s[i] <= 0) m[i] = 0;
+          else {
+            const w1 = 2 * dx[i] + dx[i - 1];
+            const w2 = dx[i] + 2 * dx[i - 1];
+            m[i] = (w1 + w2) / (w1 / s[i - 1] + w2 / s[i]);
+          }
+        }
+        const clampEnd = (slope: number, secant: number) => {
+          if (slope * secant <= 0) return 0;
+          return Math.abs(slope) > 3 * Math.abs(secant) ? 3 * secant : slope;
+        };
+        m[0] = clampEnd((3 * s[0] - m[1]) / 2, s[0]);
+        m[n - 1] = clampEnd((3 * s[n - 2] - m[n - 2]) / 2, s[n - 2]);
+      }
       let d = `M${r[0][0]},${r[0][1].toFixed(1)}`;
-      for (let i = 1; i < r.length; i++) {
-        const [x0, y0] = r[i - 1];
-        const [x1, y1] = r[i];
-        const cx = (x0 + x1) / 2;
-        d += ` C${cx},${y0.toFixed(1)} ${cx},${y1.toFixed(1)} ${x1},${y1.toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) {
+        const [x0, y0] = r[i];
+        const [x1, y1] = r[i + 1];
+        const step = dx[i] / 3;
+        d += ` C${(x0 + step).toFixed(1)},${(y0 + m[i] * step).toFixed(1)} ${(x1 - step).toFixed(1)},${(y1 - m[i + 1] * step).toFixed(1)} ${x1},${y1.toFixed(1)}`;
       }
       return d;
     })
