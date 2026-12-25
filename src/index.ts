@@ -10,6 +10,7 @@ import "./cards/space/space-card";
 import "./cards/attention/attention-card";
 import "./cards/weather/home-weather-card";
 import "./cards/alarm/alarm-card";
+import "./cards/keypad/alarm-keypad-card";
 import "./views/columns/columns-view";
 
 console.info(
