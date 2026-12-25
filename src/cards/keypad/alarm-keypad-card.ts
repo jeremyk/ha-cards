@@ -21,6 +21,9 @@ export class AlarmKeypadCard extends BaseCard<KeypadConfig> {
     message: { state: true },
   };
 
+  /** Countdowns tick every second. */
+  protected override tickMs = 1000;
+
   declare private code: string;
   declare private message: string;
   private checkTimer?: ReturnType<typeof setTimeout>;
@@ -44,6 +47,18 @@ export class AlarmKeypadCard extends BaseCard<KeypadConfig> {
         flex: none;
         color: var(--tone);
         --mdc-icon-size: 44px;
+      }
+      .lead > .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .count {
+        flex: none;
+        font-size: 44px;
+        font-weight: 300;
+        line-height: 1;
+        color: var(--tone);
+        font-variant-numeric: tabular-nums;
       }
       .label {
         font-size: 32px;
@@ -203,10 +218,11 @@ export class AlarmKeypadCard extends BaseCard<KeypadConfig> {
         ${this.titleRow()}
         <div class="lead ${v.tone === "danger" || v.tone === "warning" ? "alerting" : ""}">
           <ha-icon .icon=${v.icon}></ha-icon>
-          <div>
+          <div class="grow">
             <div class="label">${v.label}</div>
             ${v.detail ? html`<div class="detail">${v.detail}</div>` : nothing}
           </div>
+          ${v.countdown ? html`<div class="count" aria-label="${v.countdown} left">${v.countdown}</div>` : nothing}
         </div>
         ${v.mode === "arm"
           ? html`<button class="big arm" style="--tone: var(--tone-success)" ?disabled=${!v.canArm} @click=${() => this.arm()}>

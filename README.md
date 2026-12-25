@@ -424,7 +424,8 @@ which HACS picks up.
 For a wall tablet in front of a code-protected `alarm_control_panel` (Home Assistant checks the code).
 While the alarm is off it is one big **Turn on alarm** button (disabled, with the open doors named,
 while `ready` is off). While it is on: the status, the code as dots, a 3 × 4 keypad and a big
-**Turn off** button under it. If the panel still isn't disarmed a moment after Turn off, the card
+**Turn off** button under it, with a countdown while it's turning on (`exit_timer`) or after a
+door opens (`entry_timer`). If the panel still isn't disarmed a moment after Turn off, the card
 says "Wrong code".
 
 ```yaml
@@ -433,6 +434,8 @@ entity: alarm_control_panel.house_alarm   # defaults shown
 ready: binary_sensor.alarm_full_ready
 arm_service: alarm_arm_away
 arm_text: Turn on alarm
+exit_timer: timer.alarm_exit_delay
+entry_timer: timer.alarm_entry_delay
 min_digits: 4
 max_digits: 8
 ```

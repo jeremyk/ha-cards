@@ -13,6 +13,10 @@ export interface KeypadConfig extends CardConfig {
   ready: string;
   /** Doors named in the reason when the alarm can't be turned on. */
   entry_points: AlarmEntryConfig[];
+  /** Timer for the exit delay, counted down while turning on. */
+  exit_timer: string;
+  /** Timer for the entry delay, counted down after a door opens. */
+  entry_timer: string;
   /** input_text with the last trigger, shown while triggered. */
   last_event: string;
   /** Text on the turn-on button. */
@@ -29,6 +33,8 @@ export const KEYPAD_DEFAULTS: Omit<KeypadConfig, "type"> = {
   entity: "alarm_control_panel.house_alarm",
   ready: "binary_sensor.alarm_full_ready",
   entry_points: ALARM_DEFAULTS.entry_points,
+  exit_timer: ALARM_DEFAULTS.exit_timer,
+  entry_timer: ALARM_DEFAULTS.entry_timer,
   last_event: ALARM_DEFAULTS.last_event,
   arm_text: "Turn on alarm",
   arm_service: "alarm_arm_away",
