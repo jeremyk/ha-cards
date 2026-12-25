@@ -39,6 +39,14 @@ describe("keypad model", () => {
     expect(view({ [PANEL]: "triggered" })).toMatchObject({ mode: "disarm", label: "Triggered", tone: "danger", detail: "Kitchen door opened" });
   });
 
+  it("counts down the exit and entry delays", () => {
+    const timer = (secs: number) => ({ state: "active", attributes: { finishes_at: new Date(NOW + secs * 1000).toISOString() } });
+    expect(view({ [PANEL]: "arming", "timer.alarm_exit_delay": timer(102) }).countdown).toBe("1:42");
+    expect(view({ [PANEL]: "pending", "timer.alarm_entry_delay": timer(9) }).countdown).toBe("0:09");
+    expect(view({ [PANEL]: "arming", "timer.alarm_exit_delay": "idle" }).countdown).toBe("");
+    expect(view({ [PANEL]: "armed_away", "timer.alarm_entry_delay": timer(30) }).countdown).toBe("");
+  });
+
   it("shows offline when the panel is missing", () => {
     expect(view({ [PANEL]: "unavailable" })).toMatchObject({ mode: "offline", canArm: false });
   });
