@@ -367,8 +367,8 @@ export function radarGeometry(lat: number, lon: number, miles: number, px = 720)
   return { bbox, zoom, tiles };
 }
 
-/** Radar frame end times: the last hour, every 10 minutes, oldest first. */
-export function radarTimes(now: number, frames = 7, stepMs = 600_000): number[] {
+/** Radar frame end times: 13 steps every 6 minutes (~72 min), oldest first. */
+export function radarTimes(now: number, frames = 13, stepMs = 360_000): number[] {
   const end = Math.floor(now / stepMs) * stepMs;
   return Array.from({ length: frames }, (_, i) => end - (frames - 1 - i) * stepMs);
 }
