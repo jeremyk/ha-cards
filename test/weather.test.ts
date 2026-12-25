@@ -119,13 +119,25 @@ describe("home-weather-card", () => {
     await card.updateComplete;
     expect(root.querySelector(".fc")).toBeNull();
     const frames = root.querySelectorAll<HTMLImageElement>("img.frame");
-    expect(frames).toHaveLength(7);
+    expect(frames).toHaveLength(13);
     expect(frames[0].src).toContain("mapservices.weather.noaa.gov");
-    expect(frames[0].src).toContain("interpolation=RSP_BilinearInterpolation");
-    expect(root.querySelector(".cap")!.textContent).toContain("30 mi");
+    expect(frames[0].src).toContain("size=960%2C960");
+    expect(root.querySelector(".badge")!.textContent).toContain("30 mi");
+    expect(root.querySelector<HTMLButtonElement>(".play")!.getAttribute("aria-label")).toBe("Pause");
+    const scrub = root.querySelector<HTMLInputElement>(".scrub")!;
+    expect(scrub.max).toBe("12");
+    scrub.value = "12";
+    scrub.dispatchEvent(new Event("input"));
+    await card.updateComplete;
+    expect(root.querySelector<HTMLButtonElement>(".play")!.getAttribute("aria-label")).toBe("Replay");
+    expect(root.querySelector(".time")!.textContent).toContain("live");
+    root.querySelector<HTMLButtonElement>(".play")!.click();
+    await card.updateComplete;
+    expect(root.querySelector<HTMLButtonElement>(".play")!.getAttribute("aria-label")).toBe("Pause");
+    expect(root.querySelector<HTMLInputElement>(".scrub")!.value).toBe("0");
     root.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.click();
     await card.updateComplete;
-    expect(root.querySelector(".cap")!.textContent).toContain("20 mi");
+    expect(root.querySelector(".badge")!.textContent).toContain("20 mi");
   });
 });
 
@@ -159,6 +171,8 @@ describe("radar map geometry", () => {
     const rights = g.tiles.map((t) => t.left + t.size);
     expect(Math.min(...lefts)).toBeLessThanOrEqual(0);
     expect(Math.max(...rights)).toBeGreaterThanOrEqual(100);
-    expect(radarTimes(Date.parse("2026-12-20T05:44:00Z")).map((t) => new Date(t).toISOString().slice(11, 16))).toEqual(["04:40", "04:50", "05:00", "05:10", "05:20", "05:30", "05:40"]);
+    expect(radarTimes(Date.parse("2026-12-20T05:44:00Z")).map((t) => new Date(t).toISOString().slice(11, 16))).toEqual([
+      "04:30", "04:36", "04:42", "04:48", "04:54", "05:00", "05:06", "05:12", "05:18", "05:24", "05:30", "05:36", "05:42",
+    ]);
   });
 });

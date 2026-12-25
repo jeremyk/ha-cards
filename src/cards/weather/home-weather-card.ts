@@ -157,7 +157,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       .radar,
       .panel-empty {
         margin-top: 8px;
-        height: 186px;
+        height: 196px;
         display: flex;
         flex-direction: column;
       }
@@ -286,10 +286,9 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         width: 100%;
         height: 100%;
         opacity: 0;
-        transition: opacity 0.25s;
       }
       .frame.on {
-        opacity: 0.8;
+        opacity: 0.85;
       }
       .ring {
         position: absolute;
@@ -298,7 +297,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         width: 33.333%;
         height: 33.333%;
         transform: translate(-50%, -50%);
-        border: 1px dashed rgba(255, 255, 255, 0.25);
+        border: 1px dashed rgba(255, 255, 255, 0.28);
         border-radius: 50%;
       }
       .home {
@@ -324,14 +323,14 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       }
       .zoom button {
         all: unset;
-        width: 34px;
-        height: 34px;
+        width: 30px;
+        height: 30px;
         display: flex;
         align-items: center;
         justify-content: center;
         color: #eee;
         cursor: pointer;
-        --mdc-icon-size: 18px;
+        --mdc-icon-size: 17px;
       }
       .zoom button + button {
         border-top: 1px solid rgba(255, 255, 255, 0.12);
@@ -339,6 +338,70 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       .zoom button:focus-visible {
         outline: 2px solid var(--primary-color);
         outline-offset: -2px;
+      }
+      .badge {
+        position: absolute;
+        left: 8px;
+        bottom: 6px;
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-size: 10px;
+        line-height: 1.3;
+        color: rgba(255, 255, 255, 0.82);
+        background: rgba(20, 20, 22, 0.7);
+        pointer-events: none;
+      }
+      .attr {
+        position: absolute;
+        right: 8px;
+        bottom: 6px;
+        font-size: 9.5px;
+        line-height: 1.3;
+        color: rgba(255, 255, 255, 0.52);
+        pointer-events: none;
+      }
+      .controls {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        margin-top: 4px;
+      }
+      .play {
+        all: unset;
+        flex: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
+        cursor: pointer;
+        --mdc-icon-size: 18px;
+      }
+      .play:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
+      .scrub {
+        flex: 1;
+        min-width: 0;
+        height: 28px;
+        margin: 0;
+        accent-color: var(--tone-info);
+        cursor: pointer;
+      }
+      .time {
+        flex: none;
+        min-width: 72px;
+        text-align: right;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: var(--secondary-text-color);
       }
     `,
   ];
@@ -351,7 +414,9 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
   /** Radar map reach, changed by pinch or −/+; null until set from the config. */
   private radarMiles: number | null = null;
   private frame = 0;
+  private playing = false;
   private frameTimer?: ReturnType<typeof setTimeout>;
+  private loadedFrames = new Set<string>();
   /** Live pinch scale while two fingers are down. */
   private pinchScale = 1;
   private pointers = new Map<number, { x: number; y: number }>();
@@ -408,25 +473,62 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
     this.subscribedTo = null;
   }
 
+  private clearFrameTimer(): void {
+    clearTimeout(this.frameTimer);
+    this.frameTimer = undefined;
+  }
+
   private show(panel: Panel): void {
+    this.clearFrameTimer();
     this.panel = panel;
+    if (panel === "radar") {
+      this.frame = 0;
+      this.playing = true;
+    } else {
+      this.playing = false;
+    }
     this.requestUpdate();
   }
 
-  /** Step through the radar frames while the Radar tab is open, pausing on the latest. */
-  private stepRadar(count: number): void {
-    if (this.frameTimer || this.panel !== "radar" || !this.isConnected) return;
+  private togglePlay(count: number): void {
+    this.clearFrameTimer();
+    if (this.playing) {
+      this.playing = false;
+    } else {
+      if (this.frame >= count - 1) this.frame = 0;
+      this.playing = true;
+    }
+    this.requestUpdate();
+  }
+
+  private scrubTo(index: number): void {
+    this.clearFrameTimer();
+    this.playing = false;
+    this.frame = index;
+    this.requestUpdate();
+  }
+
+  private stepRadar(urls: string[]): void {
+    if (this.frameTimer || !this.playing || this.panel !== "radar" || !this.isConnected) return;
+    if (this.frame >= urls.length - 1) {
+      this.playing = false;
+      return;
+    }
+    const nextReady = this.loadedFrames.has(urls[this.frame + 1]);
     this.frameTimer = setTimeout(() => {
       this.frameTimer = undefined;
-      this.frame = (this.frame + 1) % count;
+      if (!this.playing || this.panel !== "radar") return;
+      this.frame = Math.min(urls.length - 1, this.frame + 1);
+      if (this.frame >= urls.length - 1) this.playing = false;
       this.requestUpdate();
-    }, this.frame === count - 1 ? 1800 : 600);
+    }, nextReady ? 350 : 900);
   }
 
   private zoomTo(miles: number): void {
     const min = 5;
     const max = 200;
     this.radarMiles = Math.round(Math.min(max, Math.max(min, miles)));
+    this.loadedFrames.clear();
     this.requestUpdate();
   }
 
@@ -553,36 +655,42 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
     const g = radarGeometry(lat, lon, miles);
     const times = radarTimes(Date.now());
     if (this.frame >= times.length) this.frame = times.length - 1;
-    this.stepRadar(times.length);
-    // A tile or frame that fails stays invisible instead of showing a broken-image icon
-    const hidden = (e: Event) => ((e.target as HTMLElement).style.visibility = "hidden");
-    const shown = (e: Event) => ((e.target as HTMLElement).style.visibility = "");
-    const tile = (layer: string) =>
-      g.tiles.map(
-        (t) => html`<img
-          class="tile"
-          style="left: ${t.left}%; top: ${t.top}%; width: ${t.size}%; height: ${t.size}%"
-          src="https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${layer}/MapServer/tile/${g.zoom}/${t.y}/${t.x}"
-          alt=""
-          @load=${shown}
-          @error=${hidden}
-        />`,
-      );
     const radarUrl = (t: number) =>
       `https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity_time/ImageServer/exportImage?${new URLSearchParams({
         bbox: g.bbox.join(","),
         bboxSR: "3857",
         imageSR: "3857",
-        size: "720,720",
+        size: "960,960",
         format: "png",
         transparent: "true",
-        time: `${t - 600_000},${t}`,
-        // The radar is 1 km per pixel; smooth it rather than enlarging hard-edged squares
+        time: `${t - 480_000},${t}`,
         interpolation: "RSP_BilinearInterpolation",
         f: "image",
       })}`;
+    const urls = times.map(radarUrl);
+    this.stepRadar(urls);
+    const hidden = (e: Event) => ((e.target as HTMLElement).style.visibility = "hidden");
+    const shown = (e: Event) => ((e.target as HTMLElement).style.visibility = "");
+    const frameLoaded = (url: string) => (e: Event) => {
+      shown(e);
+      this.loadedFrames.add(url);
+    };
+    const sub = (x: number, y: number) => ["a", "b", "c", "d"][(x + y) & 3];
+    const tile = (style: string) =>
+      g.tiles.map(
+        (t) => html`<img
+          class="tile"
+          style="left: ${t.left}%; top: ${t.top}%; width: ${t.size}%; height: ${t.size}%"
+          src="https://${sub(t.x, t.y)}.basemaps.cartocdn.com/${style}/${g.zoom}/${t.x}/${t.y}@2x.png"
+          alt=""
+          @load=${shown}
+          @error=${hidden}
+        />`,
+      );
     const clock = (t: number) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", "a").replace(" PM", "p");
     const latest = this.frame === times.length - 1;
+    const playIcon = this.playing ? "mdi:pause" : latest ? "mdi:replay" : "mdi:play";
+    const playLabel = this.playing ? "Pause" : latest ? "Replay" : "Play";
     return html`
       <div class="radar">
         <div
@@ -593,9 +701,9 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           @pointercancel=${(e: PointerEvent) => this.onPointerUp(e)}
         >
           <div class="layers" style="transform: translateY(-50%) scale(${this.pinchScale})">
-            ${tile("World_Dark_Gray_Base")}
-            ${times.map((t, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${radarUrl(t)} alt="" @load=${shown} @error=${hidden} />`)}
-            ${tile("World_Dark_Gray_Reference")}
+            ${tile("dark_nolabels")}
+            ${urls.map((url, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${url} alt="" @load=${frameLoaded(url)} @error=${hidden} />`)}
+            ${tile("dark_only_labels")}
             <div class="ring"></div>
           </div>
           <div class="home"></div>
@@ -603,10 +711,23 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
             <button aria-label="Zoom in" @click=${() => this.zoomTo(miles / 1.5)}><ha-icon .icon=${"mdi:plus"}></ha-icon></button>
             <button aria-label="Zoom out" @click=${() => this.zoomTo(miles * 1.5)}><ha-icon .icon=${"mdi:minus"}></ha-icon></button>
           </div>
+          <div class="badge">${miles} mi · ring ${Math.round(miles / 3)} mi</div>
+          <div class="attr">NOAA · CARTO</div>
         </div>
-        <div class="cap">
-          <span>${clock(times[this.frame])}${latest ? " · latest" : ""} · ${miles} mi · ring ${Math.round(miles / 3)} mi</span>
-          <span>NOAA · Esri</span>
+        <div class="controls">
+          <button class="play" aria-label=${playLabel} @click=${() => this.togglePlay(times.length)}>
+            <ha-icon .icon=${playIcon}></ha-icon>
+          </button>
+          <input
+            class="scrub"
+            type="range"
+            min="0"
+            max=${times.length - 1}
+            .value=${String(this.frame)}
+            aria-label="Radar time"
+            @input=${(e: Event) => this.scrubTo(Number((e.target as HTMLInputElement).value))}
+          />
+          <span class="time">${clock(times[this.frame])}${latest ? " · live" : ""}</span>
         </div>
       </div>
     `;
