@@ -5,7 +5,7 @@ export interface WeatherConfig extends CardConfig {
   entity: string;
   /** Your own outdoor sensor, shown small next to the forecast temperature. */
   local?: { entity: string; label?: string };
-  /** Radar map reach from the house to each edge, in miles (default 30; pinch or −/+ to change). */
+  /** Radar map reach from the house to each edge, in miles (default 45; pinch or −/+ to change). */
   radar_miles?: number;
   /** Map centre (default: the home zone). */
   latitude?: number;

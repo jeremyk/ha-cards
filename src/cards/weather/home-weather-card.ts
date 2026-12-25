@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import { BaseCard, registerCard } from "../../lib/base-card";
 import { baseStyles, componentStyles } from "../../lib/styles";
 import { chartGeometry, deg, radarGeometry, radarTimes, smoothPath, weatherView, type ChartColumn, type Forecast, type WeatherConfig } from "./model";
@@ -281,6 +282,12 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
         pointer-events: none;
         -webkit-user-drag: none;
       }
+      .tile.base {
+        filter: brightness(1.12) contrast(1.08);
+      }
+      .tile.labels {
+        filter: brightness(1.35) contrast(1.15);
+      }
       .frame {
         inset: 0;
         width: 100%;
@@ -427,7 +434,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
   private subscribedTo: string | null = null;
 
   protected defaultConfig() {
-    return { radar_miles: 30, hours: 8, days: 6, wind_warn: 20 } as Omit<WeatherConfig, "type">;
+    return { radar_miles: 45, hours: 8, days: 6, wind_warn: 20 } as Omit<WeatherConfig, "type">;
   }
 
   override setConfig(config: Partial<WeatherConfig> & { type: string }): void {
@@ -564,7 +571,7 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
   }
 
   private miles(): number {
-    return this.radarMiles ?? this.config!.radar_miles ?? 30;
+    return this.radarMiles ?? this.config!.radar_miles ?? 45;
   }
 
   protected override render(): TemplateResult {
@@ -675,13 +682,12 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
       shown(e);
       this.loadedFrames.add(url);
     };
-    const sub = (x: number, y: number) => ["a", "b", "c", "d"][(x + y) & 3];
-    const tile = (style: string) =>
+    const tile = (layer: string, cls: string) =>
       g.tiles.map(
         (t) => html`<img
-          class="tile"
+          class="tile ${cls}"
           style="left: ${t.left}%; top: ${t.top}%; width: ${t.size}%; height: ${t.size}%"
-          src="https://${sub(t.x, t.y)}.basemaps.cartocdn.com/${style}/${g.zoom}/${t.x}/${t.y}@2x.png"
+          src="https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${layer}/MapServer/tile/${g.zoom}/${t.y}/${t.x}"
           alt=""
           @load=${shown}
           @error=${hidden}
@@ -700,19 +706,22 @@ export class HomeWeatherCard extends BaseCard<WeatherConfig> {
           @pointerup=${(e: PointerEvent) => this.onPointerUp(e)}
           @pointercancel=${(e: PointerEvent) => this.onPointerUp(e)}
         >
-          <div class="layers" style="transform: translateY(-50%) scale(${this.pinchScale})">
-            ${tile("dark_nolabels")}
-            ${urls.map((url, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${url} alt="" @load=${frameLoaded(url)} @error=${hidden} />`)}
-            ${tile("dark_only_labels")}
-            <div class="ring"></div>
-          </div>
+          ${keyed(
+            miles,
+            html`<div class="layers" style="transform: translateY(-50%) scale(${this.pinchScale})">
+              ${tile("World_Dark_Gray_Base", "base")}
+              ${urls.map((url, i) => html`<img class="frame ${i === this.frame ? "on" : ""}" src=${url} alt="" @load=${frameLoaded(url)} @error=${hidden} />`)}
+              ${tile("World_Dark_Gray_Reference", "labels")}
+              <div class="ring"></div>
+            </div>`,
+          )}
           <div class="home"></div>
           <div class="zoom">
             <button aria-label="Zoom in" @click=${() => this.zoomTo(miles / 1.5)}><ha-icon .icon=${"mdi:plus"}></ha-icon></button>
             <button aria-label="Zoom out" @click=${() => this.zoomTo(miles * 1.5)}><ha-icon .icon=${"mdi:minus"}></ha-icon></button>
           </div>
           <div class="badge">${miles} mi · ring ${Math.round(miles / 3)} mi</div>
-          <div class="attr">NOAA · CARTO</div>
+          <div class="attr">NOAA · Esri</div>
         </div>
         <div class="controls">
           <button class="play" aria-label=${playLabel} @click=${() => this.togglePlay(times.length)}>

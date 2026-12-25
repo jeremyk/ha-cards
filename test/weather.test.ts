@@ -122,7 +122,7 @@ describe("home-weather-card", () => {
     expect(frames).toHaveLength(13);
     expect(frames[0].src).toContain("mapservices.weather.noaa.gov");
     expect(frames[0].src).toContain("size=960%2C960");
-    expect(root.querySelector(".badge")!.textContent).toContain("30 mi");
+    expect(root.querySelector(".badge")!.textContent).toContain("45 mi");
     expect(root.querySelector<HTMLButtonElement>(".play")!.getAttribute("aria-label")).toBe("Pause");
     const scrub = root.querySelector<HTMLInputElement>(".scrub")!;
     expect(scrub.max).toBe("12");
@@ -135,9 +135,11 @@ describe("home-weather-card", () => {
     await card.updateComplete;
     expect(root.querySelector<HTMLButtonElement>(".play")!.getAttribute("aria-label")).toBe("Pause");
     expect(root.querySelector<HTMLInputElement>(".scrub")!.value).toBe("0");
+    const beforeLayers = root.querySelector(".layers");
     root.querySelector<HTMLButtonElement>('[aria-label="Zoom in"]')!.click();
     await card.updateComplete;
-    expect(root.querySelector(".badge")!.textContent).toContain("20 mi");
+    expect(root.querySelector(".badge")!.textContent).toContain("30 mi");
+    expect(root.querySelector(".layers")).not.toBe(beforeLayers);
   });
 });
 
