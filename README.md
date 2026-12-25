@@ -425,7 +425,8 @@ For a wall tablet in front of a code-protected `alarm_control_panel` (Home Assis
 While the alarm is off it is one big **Turn on alarm** button (disabled, with the open doors named,
 while `ready` is off). While it is on: the status, the code as dots, a 3 × 4 keypad and a big
 **Turn off** button under it, with a countdown while it's turning on (`exit_timer`) or after a
-door opens (`entry_timer`). If the panel still isn't disarmed a moment after Turn off, the card
+door opens (`entry_timer`). With `arm_service: alarm_arm_away`, Partial (armed_home) looks like Off: the
+same big button turns on Full, and Partial can't be turned off here. If the panel still isn't disarmed a moment after Turn off, the card
 says "Wrong code".
 
 ```yaml

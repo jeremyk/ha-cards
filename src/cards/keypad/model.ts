@@ -4,7 +4,7 @@ import { countdown } from "../alarm/model";
 import type { KeypadConfig } from "./config";
 
 export interface KeypadView {
-  /** "arm": one big button; "disarm": keypad + Turn off; "offline": nothing to press. */
+  /** "arm": one big button (Off, or Partial when the button turns on Full); "disarm": keypad + Turn off; "offline": nothing to press. */
   mode: "arm" | "disarm" | "offline";
   /** Big word: Off, Arming, Full, Partial, Entry delay, Triggered, Offline. */
   label: string;
@@ -46,11 +46,16 @@ export function keypadView(r: StateReader, c: KeypadConfig): KeypadView {
   if (state === undefined) {
     return { mode: "offline", label: "Offline", icon: "mdi:shield-off-outline", tone: "neutral", detail: "The alarm isn't available", canArm: false, blocked: "", countdown: "" };
   }
-  if (state === "disarmed") {
+  // Partial looks like Off: the same big button turns on Full (Partial turns itself off)
+  const partial = state === "armed_home" && c.arm_service === "alarm_arm_away";
+  if (state === "disarmed" || partial) {
     const ready = r.get(c.ready) === undefined || r.isOn(c.ready);
     const open = c.entry_points.filter((e) => OPEN.has(r.state(e.door) ?? "")).map((e) => e.name);
     const blocked = ready ? "" : open.length ? `Close ${joinNames(open)} first` : "Can't turn on right now";
-    return { mode: "arm", label: "Off", icon: "mdi:shield-off-outline", tone: "neutral", detail: "", canArm: ready, blocked, countdown: "" };
+    const look = partial
+      ? { label: "Partial", icon: "mdi:shield-half-full", tone: "info" as Tone }
+      : { label: "Off", icon: "mdi:shield-off-outline", tone: "neutral" as Tone };
+    return { mode: "arm", ...look, detail: "", canArm: ready, blocked, countdown: "" };
   }
   const known = ARMED[state] ?? { label: "On", icon: "mdi:shield", tone: "info" as Tone, detail: "Enter a code to turn it off" };
   // While triggered, say what set it off: the part of the last event before " · "

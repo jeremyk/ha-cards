@@ -32,6 +32,10 @@ describe("keypad model", () => {
     expect(view({ "binary_sensor.alarm_full_ready": "off" }).blocked).toBe("Can't turn on right now");
   });
 
+  it("treats Partial like Off: one button that turns on Full, no keypad", () => {
+    expect(view({ [PANEL]: "armed_home" })).toMatchObject({ mode: "arm", label: "Partial", tone: "info", canArm: true });
+  });
+
   it("is a keypad while on, and names what set it off while triggered", () => {
     expect(view({ [PANEL]: "armed_away" })).toMatchObject({ mode: "disarm", label: "Full", tone: "success" });
     expect(view({ [PANEL]: "arming" })).toMatchObject({ mode: "disarm", label: "Arming", tone: "warning" });
