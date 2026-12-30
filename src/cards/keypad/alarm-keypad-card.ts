@@ -5,14 +5,14 @@ import { KEYPAD_DEFAULTS, type KeypadConfig } from "./config";
 import { keypadView, pressKey } from "./model";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "back"];
-/** How long to wait for the panel to report "disarmed" before calling a code wrong. */
+/** How long to wait for the panel to leave its armed state before calling a code wrong. */
 const CHECK_MS = 2500;
 
 /**
  * Alarm keypad for a wall tablet. Off: one big button that turns the alarm on
  * (disabled, with the reason, while a door is open). On: the status, the code
  * as dots, a 3 × 4 keypad and a big Turn off button under it. Home Assistant
- * checks the code; if the alarm is still on a moment later the card says "Wrong code".
+ * checks the code; if the alarm is still in the same state a moment later the card says "Wrong code".
  */
 export class AlarmKeypadCard extends BaseCard<KeypadConfig> {
   static override properties = {
@@ -183,13 +183,16 @@ export class AlarmKeypadCard extends BaseCard<KeypadConfig> {
   private disarm(): void {
     const c = this.config!;
     if (this.code.length < c.min_digits) return;
+    // A right code may leave the panel disarmed or, when Home Assistant decides so (e.g. everyone
+    // away), armed_home: so the code was wrong only if the panel is still in the state it was in.
+    const before = this.reader().state(c.entity);
     this.callService("alarm_control_panel", "alarm_disarm", { entity_id: c.entity, code: this.code });
     this.code = "";
     this.message = "Checking…";
     clearTimeout(this.checkTimer);
     this.checkTimer = setTimeout(() => {
       const state = this.reader().state(c.entity);
-      this.message = state === "disarmed" ? "" : "Wrong code";
+      this.message = state === before && state !== "disarmed" ? "Wrong code" : "";
     }, CHECK_MS);
   }
 

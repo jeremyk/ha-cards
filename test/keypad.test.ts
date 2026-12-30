@@ -107,6 +107,20 @@ describe("alarm-keypad-card", () => {
     expect(root.querySelector(".keys")!.compareDocumentPosition(off) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("accepts a code that drops the alarm to Partial instead of Off", async () => {
+    vi.useFakeTimers();
+    const { card, root } = await mount({ [PANEL]: "armed_away" });
+    const keys = [...root.querySelectorAll<HTMLButtonElement>(".key")];
+    for (const k of ["4", "8", "2", "1"]) keys.find((b) => b.textContent === k)!.click();
+    await card.updateComplete;
+    root.querySelector<HTMLButtonElement>(".big.disarm")!.click();
+    card.hass = fakeHass(statesOf({ ...HOUSE, [PANEL]: "armed_home" })).hass;
+    vi.advanceTimersByTime(3000);
+    await card.updateComplete;
+    expect(root.querySelector(".message")?.textContent ?? "").not.toBe("Wrong code");
+    expect(root.querySelector(".big.arm")).not.toBeNull();
+  });
+
   it("says Wrong code when the alarm is still on after the check", async () => {
     vi.useFakeTimers();
     const { card, root } = await mount({ [PANEL]: "armed_away" });
